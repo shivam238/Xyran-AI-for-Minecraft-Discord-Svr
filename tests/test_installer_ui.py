@@ -225,6 +225,18 @@ class InstallerUiTests(unittest.TestCase):
                 wiz.is_busy = True
                 wiz._handle_queue_event("exec_ok", {"Cloudflare Worker": "Verified", "Paper Bridge": "Awaiting restart"})
                 self.assertEqual(wiz.steps[wiz.current_step_index][0], "complete")
+                def _walk(node):
+                    out = [node]
+                    for ch in node.winfo_children():
+                        out.extend(_walk(ch))
+                    return out
+
+                complete_btns = [w for w in _walk(wiz.content_frame) if hasattr(w, "_text")]
+                complete_texts = [w._text for w in complete_btns]
+                self.assertIn("Finish", complete_texts)
+                self.assertIn("Back to Welcome", complete_texts)
+                finish_btn = next(w for w in complete_btns if w._text == "Finish")
+                self.assertIs(finish_btn._command.__func__, wiz._close_wizard.__func__)
 
                 # Optional Player Vision Mod flow via link & Back restores server mode on Welcome
                 wiz._open_player_vision_flow()

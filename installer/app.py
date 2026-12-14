@@ -693,6 +693,15 @@ class SetupWizardApp:
         self._rebuild_steps()
         self._show_step(0)
 
+    def _close_wizard(self) -> None:
+        if controller is not None and getattr(controller, "PROFILE", None) is not None:
+            try:
+                controller.PROFILE.cleanup()
+            except Exception:
+                pass
+            controller.PROFILE = None
+        self.root.destroy()
+
     def _set_discord_substep(self, sub: int) -> None:
         self.discord_substep = max(0, min(sub, 2))
         self._show_step(self.current_step_index)
@@ -1398,9 +1407,9 @@ class SetupWizardApp:
             if "workers.dev" in low_err or "subdomain" in low_err:
                 acct = self._selected_account_id()
                 cf_url = (
-                    f"https://dash.cloudflare.com/{acct}/workers/onboarding"
+                    f"https://dash.cloudflare.com/{acct}/workers-and-pages"
                     if re.fullmatch(r"[0-9a-f]{32}", acct)
-                    else "https://dash.cloudflare.com/?to=/:account/workers/onboarding"
+                    else "https://dash.cloudflare.com/?to=/:account/workers-and-pages"
                 )
                 RoundedButton(
                     self.action_after_frame,

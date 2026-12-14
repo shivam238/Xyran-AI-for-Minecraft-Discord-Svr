@@ -196,9 +196,18 @@ def render_complete_screen(app: Any, parent: tk.Frame) -> None:
     RoundedButton(
         btn_row,
         text="Finish",
-        command=app._finish_to_welcome,
+        command=app._close_wizard,
         variant="primary",
-        width=180,
+        width=160,
+        height=40,
+        radius=9,
+    ).pack(side="left", padx=(0, 8))
+    RoundedButton(
+        btn_row,
+        text="Back to Welcome",
+        command=app._finish_to_welcome,
+        variant="secondary",
+        width=160,
         height=40,
         radius=9,
     ).pack(side="left")
