@@ -677,6 +677,15 @@ def _install_portable_node(rt: Path) -> Tuple[Path, Path]:
     return installed
 
 
+def _win_no_window_kwargs() -> Dict[str, Any]:
+    """Hide flashing console windows for background tools on Windows GUI builds."""
+    if os.name == "nt":
+        flag = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        if flag:
+            return {"creationflags": flag}
+    return {}
+
+
 def ensure_wrangler_installed() -> Tuple[Path, Path]:
     """Return working Wrangler CLI paths, auto-installing portable Node.js 22 LTS + Wrangler if missing."""
     try:
@@ -689,7 +698,20 @@ def ensure_wrangler_installed() -> Tuple[Path, Path]:
     npm_bin = shutil.which("npm") or shutil.which("npm.cmd")
     env = os.environ.copy()
     if node_bin and npm_bin:
-        cmd = [npm_bin, "install", "--no-audit", "--no-fund", "--prefix", str(rt), "wrangler"]
+        if os.name == "nt" and npm_bin.lower().endswith((".cmd", ".bat")):
+            cmd = [
+                os.environ.get("COMSPEC", "cmd.exe"),
+                "/c",
+                npm_bin,
+                "install",
+                "--no-audit",
+                "--no-fund",
+                "--prefix",
+                str(rt),
+                "wrangler",
+            ]
+        else:
+            cmd = [npm_bin, "install", "--no-audit", "--no-fund", "--prefix", str(rt), "wrangler"]
     else:
         p_node, p_npm_cli = _install_portable_node(rt)
         env["PATH"] = f"{p_node.parent}{os.pathsep}{env.get('PATH', '')}"
@@ -701,6 +723,7 @@ def ensure_wrangler_installed() -> Tuple[Path, Path]:
         text=True,
         stdin=subprocess.DEVNULL,
         timeout=300,
+        **_win_no_window_kwargs(),
     )
     if proc.returncode:
         raise ValueError("Automatic Wrangler installation via npm failed. Check internet access and retry.")
@@ -842,6 +865,7 @@ def cli(args: List[str], cwd: Optional[Path] = None, extra: Optional[Dict[str, s
             stderr=subprocess.PIPE,
             text=True,
             stdin=subprocess.DEVNULL,
+            **_win_no_window_kwargs(),
         )
         with _ACTIVE_CLI_LOCK:
             _ACTIVE_CLI_PROCS.add(proc)
@@ -944,6 +968,7 @@ def detect_java_version() -> Tuple[Optional[int], str]:
             text=True,
             timeout=10,
             stdin=subprocess.DEVNULL,
+            **_win_no_window_kwargs(),
         )
         out = (proc.stderr or proc.stdout or "").strip()
         first = out.splitlines()[0] if out else "Unknown"
@@ -1278,6 +1303,7 @@ def setup_paper_server(value: str, accept_eula: bool = False) -> Dict[str, str]:
         stderr=subprocess.STDOUT,
         text=True,
         bufsize=1,
+        **_win_no_window_kwargs(),
     )
     deadline = time.time() + 150
     done = False

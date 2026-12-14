@@ -7,6 +7,10 @@ on:
         description: "Release SemVer (e.g. 0.1.0)"
         required: true
         default: "0.1.0"
+      release_tag:
+        description: "Existing release tag supplying prebuilt Java JARs (e.g. v0.1.0)"
+        required: false
+        default: "v0.1.0"
 
 permissions:
   contents: read
@@ -42,6 +46,14 @@ jobs:
         with:
           name: worker-bundle
           path: dist
+      - name: Fetch Verified Prebuilt Java JARs from Release
+        if: "${{ inputs.release_tag != '' }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.release_tag }}" \
+            -p "XyranBridge.jar" -p "XyranSharing.jar" -p "SHA256SUMS" -D dist --clobber
+          (cd dist && grep -E "Xyran(Bridge|Sharing)\.jar" SHA256SUMS | sha256sum -c -)
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -50,9 +62,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y python3-tk
           python3 -m pip install --no-cache-dir pyinstaller==6.11.1 pyyaml==6.0.2 cryptography==44.0.0
-      - name: Build Linux Binaries (requires pre-built JARs in dist or Java step)
+      - name: Build Linux Binaries
         if: hashFiles('dist/XyranBridge.jar') != '' && hashFiles('dist/XyranSharing.jar') != ''
         run: bash release-tools/build-linux.sh
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('dist/Xyran-Setup-linux-x64') != ''
+        with:
+          name: linux-setup
+          path: |
+            dist/Xyran-Setup-linux-x64
+            dist/SHA256SUMS
 
   windows:
     needs: worker
@@ -63,6 +82,22 @@ jobs:
         with:
           name: worker-bundle
           path: dist
+      - name: Fetch Verified Prebuilt Java JARs from Release
+        if: "${{ inputs.release_tag != '' }}"
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.release_tag }}" `
+            -p "XyranBridge.jar" -p "XyranSharing.jar" -p "SHA256SUMS" -D dist --clobber
+          $sums = @{}
+          Get-Content dist/SHA256SUMS | ForEach-Object {
+            if ($_ -match '^([0-9a-f]{64})\s+(.+)$') { $sums[$matches[2].Trim()] = $matches[1].ToLower() }
+          }
+          foreach ($jar in @('XyranBridge.jar', 'XyranSharing.jar')) {
+            $got = (Get-FileHash -Algorithm SHA256 "dist/$jar").Hash.ToLower()
+            if ($got -ne $sums[$jar]) { throw "$jar checksum mismatch" }
+          }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -72,3 +107,8 @@ jobs:
         if: hashFiles('dist/XyranBridge.jar') != '' && hashFiles('dist/XyranSharing.jar') != ''
         shell: pwsh
         run: .\release-tools\build-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('dist/Xyran-Setup-win64.exe') != ''
+        with:
+          name: windows-setup
+          path: dist/Xyran-Setup*.exe
