@@ -481,27 +481,22 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
             if idx == 0:
                 tk.Frame(ci, bg="#EEF0F4", height=1).pack(fill="x")
 
-        guide_txt = (
-            "1. Open Developer Portal → New App ('Xyran AI') → Bot → Reset Token → paste in Bot 1.\n"
-            "2. IMPORTANT: On the Bot tab, scroll to Privileged Gateway Intents → turn ON 'Message Content Intent' → Save Changes.\n"
-            "3. Repeat steps 1–2 for a 2nd app ('Minecraft Relay' → Bot 2), then click Test Bots & Auto-Setup."
-        )
-        InfoBanner(ci, text=guide_txt, tone="warning").pack(fill="x", pady=(6, 6))
-
         intent_issue = getattr(app, "_discord_intent_issue", lambda: None)()
         if intent_issue is not None:
-            warn_row = tk.Frame(ci, bg="#FEF2F2", padx=10, pady=6)
-            warn_row.pack(fill="x", pady=(0, 6))
+            warn_box = tk.Frame(ci, bg="#FEF2F2", highlightbackground="#FECACA", highlightthickness=1, padx=10, pady=8)
+            warn_box.pack(fill="x", pady=(6, 7))
+            warn_top = tk.Frame(warn_box, bg="#FEF2F2")
+            warn_top.pack(fill="x")
             tk.Label(
-                warn_row,
-                text=f"{intent_issue[0]} needs 'Message Content Intent' ON + Save Changes.",
+                warn_top,
+                text=f"{intent_issue[0]}: 'Message Content Intent' is OFF",
                 bg="#FEF2F2",
                 fg=COLORS["danger"],
-                font=("DejaVu Sans", 8, "bold"),
+                font=("DejaVu Sans", 9, "bold"),
                 anchor="w",
             ).pack(side="left", fill="x", expand=True)
             RoundedButton(
-                warn_row,
+                warn_top,
                 text="Open Bot Intents ↗",
                 command=lambda u=intent_issue[1]: app._open_url(u),
                 variant="danger",
@@ -509,6 +504,23 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
                 radius=6,
                 font=("DejaVu Sans", 8, "bold"),
             ).pack(side="right")
+            tk.Label(
+                warn_box,
+                text="Bot tab → Privileged Gateway Intents → turn ON 'Message Content Intent' → click Save Changes, then click Test Bots below.",
+                bg="#FEF2F2",
+                fg=COLORS["text"],
+                font=("DejaVu Sans", 8),
+                wraplength=540,
+                justify="left",
+                anchor="w",
+            ).pack(fill="x", pady=(4, 0))
+        else:
+            guide_txt = (
+                "1. Open Developer Portal → New App ('Xyran AI') → Bot → Reset Token → paste in Bot 1.\n"
+                "2. IMPORTANT: On the Bot tab, scroll to Privileged Gateway Intents → turn ON 'Message Content Intent' → Save Changes.\n"
+                "3. Repeat steps 1–2 for a 2nd app ('Minecraft Relay' → Bot 2), then click Test Bots & Auto-Setup."
+            )
+            InfoBanner(ci, text=guide_txt, tone="warning").pack(fill="x", pady=(6, 6))
 
         preserve_bot1 = bool(getattr(app, "_can_preserve_bot1_token", lambda: False)())
         bot1_title = (

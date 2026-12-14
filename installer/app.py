@@ -1720,7 +1720,7 @@ class SetupWizardApp:
             if step_key == "discord":
                 self._show_step(self.current_step_index)
                 if intent_issue is not None:
-                    self._show_validation(
+                    self.validation_banner_var.set(
                         f"{intent_issue[0]}: 'Message Content Intent' is OFF! Open Bot → Privileged Gateway Intents → "
                         "turn ON 'Message Content Intent' → click Save Changes, then re-test."
                     )
