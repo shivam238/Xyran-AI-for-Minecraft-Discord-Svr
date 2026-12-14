@@ -91,6 +91,10 @@ class SetupWizardApp:
         self.discord_inspect_result: Optional[Dict[str, Any]] = None
         self.provider_probe_result: Optional[Dict[str, Any]] = None
         self.last_diagnose_result: Optional[Dict[str, Any]] = None
+        self.existing_install_info: Optional[Dict[str, Any]] = None
+        self.existing_secrets: set[str] = set()
+        self._pending_repair_after_connect = False
+        self._auto_inspected_manage_path = ""
         self.last_client_result: Optional[Dict[str, str]] = None
         self.last_install_result: Optional[Dict[str, str]] = None
         self.completed_ops: List[str] = []
@@ -113,6 +117,7 @@ class SetupWizardApp:
 
         self.token_var = tk.StringVar(value="")
         self.relay_token_var = tk.StringVar(value="")
+        self.ai_bot_id_var = tk.StringVar(value="")
         self.owner_var = tk.StringVar(value="")
         self.guild_var = tk.StringVar(value="")
         self.channel_var = tk.StringVar(value="")
@@ -392,6 +397,11 @@ class SetupWizardApp:
                 if checks.get("can_auto_install"):
                     self._auto_fixed_paths.add(folder_key)
                     self.root.after(120, self._start_player_auto_fix)
+        elif step_key == "manage" and not self.is_busy:
+            folder_key = self.folder_var.get().strip()
+            if folder_key and folder_key != self._auto_inspected_manage_path and (Path(folder_key) / ".xyran/receipt.json").is_file():
+                self._auto_inspected_manage_path = folder_key
+                self.root.after(60, self._start_diagnose)
 
     def _update_chrome(self, step_key: str) -> None:
         mode = self.mode_var.get()
@@ -495,8 +505,18 @@ class SetupWizardApp:
             self._update_nav_buttons(self.steps[self.current_step_index][0])
 
     def _on_folder_text_changed(self) -> None:
-        if self.steps and self.steps[self.current_step_index][0] == "folder":
-            self._refresh_folder_validation_ui()
+        raw = self.folder_var.get().strip()
+        if raw != self._auto_inspected_manage_path:
+            self.existing_install_info = None
+            self.existing_secrets = set()
+            self.last_diagnose_result = None
+        if self.steps:
+            cur = self.steps[self.current_step_index][0]
+            if cur == "folder":
+                self._refresh_folder_validation_ui()
+            elif cur == "manage" and raw and not self.is_busy and (Path(raw) / ".xyran/receipt.json").is_file():
+                self._auto_inspected_manage_path = raw
+                self.root.after(150, self._start_diagnose)
         self._on_live_field_change()
 
     def _refresh_folder_validation_ui(self) -> None:
@@ -535,6 +555,17 @@ class SetupWizardApp:
             )
             self.paper_setup_btn.pack(anchor="w", pady=(6, 0))
 
+    def _can_preserve_bot1_token(self) -> bool:
+        return (
+            self.mode_var.get() == "repair"
+            and not self.token_var.get().strip()
+            and bool(self.ai_bot_id_var.get().strip())
+            and (
+                "DISCORD_TOKEN" in self.existing_secrets
+                or bool((self.existing_install_info or {}).get("has_discord_secret"))
+            )
+        )
+
     def _is_current_step_ready(self) -> bool:
         step_key, _ = self.steps[self.current_step_index]
         mode = self.mode_var.get()
@@ -546,10 +577,12 @@ class SetupWizardApp:
         if step_key == "cloudflare":
             return bool(self._selected_account_id())
         if step_key == "discord":
+            t1_ok = self._can_preserve_bot1_token() or (validate_discord_token(self.token_var.get(), "AI Bot") is None)
+            same_tokens = bool(self.token_var.get().strip()) and (self.token_var.get().strip() == self.relay_token_var.get().strip())
             return (
-                validate_discord_token(self.token_var.get(), "AI Bot") is None
+                t1_ok
                 and validate_discord_token(self.relay_token_var.get(), "Relay Bot") is None
-                and self.token_var.get().strip() != self.relay_token_var.get().strip()
+                and not same_tokens
                 and validate_snowflake(self.owner_var.get(), "Owner") is None
                 and validate_snowflake(self.guild_var.get(), "Guild") is None
                 and validate_snowflake(self.channel_var.get(), "Channel") is None
@@ -590,13 +623,14 @@ class SetupWizardApp:
         elif step_key == "discord":
             t1 = self.token_var.get().strip()
             t2 = self.relay_token_var.get().strip()
-            for err in (
-                validate_discord_token(t1, "Xyran AI Bot Token"),
-                validate_discord_token(t2, "Minecraft Relay Bot Token"),
-            ):
-                if err:
-                    return err
-            if t1 == t2:
+            if not self._can_preserve_bot1_token():
+                err1 = validate_discord_token(t1, "Xyran AI Bot Token")
+                if err1:
+                    return err1
+            err2 = validate_discord_token(t2, "Minecraft Relay Bot Token")
+            if err2:
+                return err2
+            if t1 and t1 == t2:
                 return "Please use two different Discord bot tokens."
             for val, label in (
                 (self.owner_var.get(), "Your Discord User ID"),
@@ -667,8 +701,49 @@ class SetupWizardApp:
         else:
             self._show_step(self.current_step_index)
 
+    def _apply_existing_install_info(self, info: Dict[str, Any]) -> None:
+        self.existing_install_info = info
+        self.existing_secrets = set(info.get("saved_secrets") or [])
+        vals = info.get("values") or {}
+        str_map = (
+            ("relay_token", self.relay_token_var),
+            ("owner", self.owner_var),
+            ("guild", self.guild_var),
+            ("channel", self.channel_var),
+            ("ai_bot_id", self.ai_bot_id_var),
+            ("display_name", self.display_name_var),
+            ("trigger", self.trigger_var),
+            ("language_mode", self.language_mode_var),
+            ("personality_note", self.personality_note_var),
+            ("model", self.model_var),
+            ("ai_plan", self.ai_plan_var),
+            ("ai_providers", self.ai_providers_var),
+            ("gemini_model", self.gemini_model_var),
+            ("openai_model", self.openai_model_var),
+            ("openrouter_model", self.openrouter_model_var),
+            ("daily", self.daily_var),
+            ("budget", self.budget_var),
+            ("days", self.days_var),
+            ("output", self.output_var),
+            ("context", self.context_var),
+        )
+        for key, var in str_map:
+            v = str(vals.get(key) or "").strip()
+            if v:
+                var.set(v)
+        if "vision_enabled" in vals:
+            self.vision_enabled_var.set(str(vals["vision_enabled"]).lower() != "false")
+        saved_acct = str(vals.get("account") or "").strip()
+        if saved_acct and self.accounts:
+            for aid, aname in self.accounts:
+                if aid == saved_acct:
+                    self.account_display_var.set(f"{aname} ({aid})")
+                    break
+
     def _open_manage_mode(self) -> None:
         self._in_manage_hub = True
+        self._pending_repair_after_connect = False
+        self._auto_inspected_manage_path = ""
         self.mode_var.set("repair")
         self._rebuild_steps()
         self._show_step(0)
@@ -682,10 +757,37 @@ class SetupWizardApp:
         self._show_step(0)
 
     def _launch_repair_wizard(self) -> None:
+        folder = self.folder_var.get().strip()
+        if folder and controller is not None and Path(folder).is_dir() and self.existing_install_info is None:
+            try:
+                self._apply_existing_install_info(controller.load_existing_install_config(folder, check_network=False))
+            except Exception:
+                pass
         self._in_manage_hub = False
         self.mode_var.set("repair")
         self._rebuild_steps()
         self._show_step(1)  # Go straight to folder step prefilled
+
+    def _start_quick_repair(self) -> None:
+        if self.is_busy or controller is None:
+            return
+        folder = self.folder_var.get().strip()
+        if not folder or not Path(folder).is_dir():
+            self._show_validation("Select an existing Xyran server folder first.")
+            return
+        if not (Path(folder) / ".xyran/receipt.json").is_file():
+            self._show_validation("No .xyran/receipt.json found in this folder to repair.")
+            return
+        self._clear_validation()
+        if not self.accounts or not self._selected_account_id():
+            self._pending_repair_after_connect = True
+            self._start_cloudflare_connect()
+            return
+        self.is_busy = True
+        threading.Thread(
+            target=lambda: self._safe_call(lambda: controller.load_existing_install_config(folder), "repair_ready_ok", "diagnose_err"),
+            daemon=True,
+        ).start()
 
     def _finish_to_welcome(self) -> None:
         self._in_manage_hub = False
@@ -1058,12 +1160,13 @@ class SetupWizardApp:
 
     def _cancel_cloudflare_connect(self) -> None:
         self._cf_connect_cancelled = True
+        self._pending_repair_after_connect = False
         if controller is not None and hasattr(controller, "cancel_active_cli"):
             controller.cancel_active_cli()
         self.is_busy = False
         self.active_task_kind = None
         self.cf_status_var.set("Sign-in cancelled.")
-        if self.steps and self.steps[self.current_step_index][0] == "cloudflare":
+        if self.steps and self.steps[self.current_step_index][0] in ("cloudflare", "manage"):
             self._show_step(self.current_step_index)
 
     def _on_account_selected(self) -> None:
@@ -1104,15 +1207,24 @@ class SetupWizardApp:
             return
         t1 = self.token_var.get().strip()
         t2 = self.relay_token_var.get().strip()
-        for err in (
-            validate_discord_token(t1, "Xyran AI Bot Token"),
-            validate_discord_token(t2, "Minecraft Relay Bot Token"),
-        ):
-            if err:
-                self._show_validation(err)
+        if not self._can_preserve_bot1_token():
+            err1 = validate_discord_token(t1, "Xyran AI Bot Token")
+            if err1:
+                self._show_validation(err1)
                 return
-        if t1 == t2:
+        err2 = validate_discord_token(t2, "Minecraft Relay Bot Token")
+        if err2:
+            self._show_validation(err2)
+            return
+        if t1 and t1 == t2:
             self._show_validation("Please use two distinct Discord bot tokens.")
+            return
+        if not t1 and self._can_preserve_bot1_token():
+            if advance_on_ok:
+                self.discord_substep = 1
+                self._show_step(self.current_step_index)
+            else:
+                self._show_validation("Bot 1 token is saved on Cloudflare. Bot 2 & channel will be verified during Repair.", tone="info")
             return
         self._clear_validation()
         self.is_busy = True
@@ -1177,8 +1289,14 @@ class SetupWizardApp:
         self.is_busy = True
         if hasattr(self, "diag_btn") and self.diag_btn.winfo_exists():
             self.diag_btn.configure(state="disabled", text="Inspecting...")
+
+        def _inspect() -> Dict[str, Any]:
+            diag = controller.diagnose(folder)
+            existing = controller.load_existing_install_config(folder)
+            return {"diagnose": diag, "existing": existing}
+
         threading.Thread(
-            target=lambda: self._safe_call(lambda: controller.diagnose(folder), "diagnose_ok", "diagnose_err"),
+            target=lambda: self._safe_call(_inspect, "diagnose_ok", "diagnose_err"),
             daemon=True,
         ).start()
 
@@ -1257,9 +1375,11 @@ class SetupWizardApp:
             "mode": self.mode_var.get(),
             "token": self.token_var.get().strip(),
             "relay_token": self.relay_token_var.get().strip(),
+            "ai_bot_id": self.ai_bot_id_var.get().strip(),
             "owner": self.owner_var.get().strip(),
             "guild": self.guild_var.get().strip(),
             "channel": self.channel_var.get().strip(),
+            "ai_plan": self.ai_plan_var.get().strip(),
             "gemini": self.gemini_var.get().strip() if self.ai_plan_var.get() == "custom" else "",
             "openai": self.openai_var.get().strip() if self.ai_plan_var.get() == "custom" else "",
             "openrouter": self.openrouter_var.get().strip() if self.ai_plan_var.get() == "custom" else "",
@@ -1464,21 +1584,58 @@ class SetupWizardApp:
             accts, prereq = payload
             self.accounts = accts
             self.cf_prereq_result = prereq
+            want_repair = bool(getattr(self, "_pending_repair_after_connect", False))
+            self._pending_repair_after_connect = False
             if accts:
                 first_id, first_name = accts[0]
                 self.account_display_var.set(f"{first_name} ({first_id})")
                 self.cf_status_var.set(f"Connected: {first_name}")
+                if want_repair and controller is not None:
+                    folder = self.folder_var.get().strip()
+                    if folder and Path(folder).is_dir():
+                        self.is_busy = True
+                        threading.Thread(
+                            target=lambda: self._safe_call(
+                                lambda: controller.load_existing_install_config(folder),
+                                "repair_ready_ok",
+                                "diagnose_err",
+                            ),
+                            daemon=True,
+                        ).start()
+                        return
                 if step_key == "cloudflare":
+                    self._show_step(self.current_step_index)
+                elif step_key == "manage":
+                    self._auto_inspected_manage_path = ""
                     self._show_step(self.current_step_index)
             else:
                 self.account_display_var.set("")
                 self.cf_status_var.set("No eligible Cloudflare account found")
-                if step_key == "cloudflare":
+                if step_key in ("cloudflare", "manage"):
                     self._show_step(self.current_step_index)
                 self._show_validation(
                     "No eligible Cloudflare account was found in this session. Sign in with a separate Cloudflare account (protected personal accounts are skipped)."
                 )
                 self._update_nav_buttons(step_key)
+
+        elif kind == "repair_ready_ok":
+            self.is_busy = False
+            if isinstance(payload, dict):
+                self._apply_existing_install_info(payload)
+                if payload.get("can_quick_repair") and self._selected_account_id():
+                    self._in_manage_hub = True
+                    self.mode_var.set("repair")
+                    self._rebuild_steps()
+                    self._show_step(1)  # progress
+                    self._start_execution()
+                    return
+                missing = ", ".join(payload.get("missing") or [])
+                self._launch_repair_wizard()
+                if missing:
+                    self._show_validation(
+                        f"Existing settings loaded — only missing items ({missing}) need to be filled.",
+                        tone="warning",
+                    )
 
         elif kind == "cf_prereq_ok":
             self.is_busy = False
@@ -1489,6 +1646,7 @@ class SetupWizardApp:
         elif kind == "connect_err":
             self.is_busy = False
             self.active_task_kind = None
+            self._pending_repair_after_connect = False
             if getattr(self, "_cf_connect_cancelled", False):
                 self._cf_connect_cancelled = False
                 return
@@ -1563,7 +1721,12 @@ class SetupWizardApp:
 
         elif kind == "diagnose_ok":
             self.is_busy = False
-            self.last_diagnose_result = payload
+            if isinstance(payload, dict) and "diagnose" in payload and "existing" in payload:
+                self.last_diagnose_result = payload["diagnose"]
+                if isinstance(payload["existing"], dict):
+                    self._apply_existing_install_info(payload["existing"])
+            else:
+                self.last_diagnose_result = payload
             if step_key == "manage":
                 self._show_step(self.current_step_index)
 

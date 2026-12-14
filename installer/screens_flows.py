@@ -482,8 +482,34 @@ def render_manage_screen(app: Any, parent: tk.Frame) -> None:
     pi = panel.inner
 
     if tab == "overview":
+        info = app.existing_install_info
         diag = app.last_diagnose_result
-        if diag:
+        if info and info.get("has_receipt"):
+            cf_ok = bool(app.accounts and app._selected_account_id())
+            gw_ok = info.get("discord_live")
+            gw_fatal = info.get("discord_fatal")
+            if gw_ok:
+                gw_txt, gw_col = "Connected", COLORS["success"]
+            elif gw_fatal == 4014:
+                gw_txt, gw_col = "Enable Message Content Intent in Discord Portal, then Repair", COLORS["danger"]
+            elif info.get("worker_live") is False:
+                gw_txt, gw_col = "Worker unreachable — will re-deploy on repair", COLORS["warning"]
+            else:
+                gw_txt, gw_col = "Verified on repair", COLORS["text_secondary"]
+
+            rows = [
+                ("Server & Keys", "Already configured (skipped)" if (info.get("paper_ok") and info.get("keys_ok")) else "Will restore local files", COLORS["success"] if (info.get("paper_ok") and info.get("keys_ok")) else COLORS["warning"]),
+                ("DiscordSRV & Bot 2", "Already configured (skipped)" if info.get("has_relay_config") else "Missing — edit settings", COLORS["success"] if info.get("has_relay_config") else COLORS["danger"]),
+                ("Bot 1 & AI Keys", "Saved on Cloudflare (kept intact — skipped)" if info.get("has_discord_secret") else "Required in settings", COLORS["success"] if info.get("has_discord_secret") else COLORS["warning"]),
+                ("Cloudflare Session", f"Connected ({app.accounts[0][1]})" if cf_ok else "Sign in once when you click Repair Now", COLORS["success"] if cf_ok else COLORS["text_secondary"]),
+                ("Discord Gateway", gw_txt, gw_col),
+            ]
+            for label, val, color in rows:
+                r = tk.Frame(pi, bg=COLORS["bg"], pady=2)
+                r.pack(fill="x")
+                tk.Label(r, text=f"{label}:", bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 9, "bold"), width=18, anchor="w").pack(side="left")
+                tk.Label(r, text=val, bg=COLORS["bg"], fg=color, font=("DejaVu Sans", 9), anchor="w").pack(side="left", fill="x", expand=True)
+        elif diag:
             for k, v in diag.items():
                 r = tk.Frame(pi, bg=COLORS["bg"], pady=2)
                 r.pack(fill="x")
@@ -492,17 +518,38 @@ def render_manage_screen(app: Any, parent: tk.Frame) -> None:
         else:
             tk.Label(
                 pi,
-                text="Select your existing Xyran server folder and click Inspect Folder to check Paper, Java, DiscordSRV, XyranBridge, and your receipt.",
+                text="Select your existing Xyran server folder above. Settings, keys, and tokens already on disk or Cloudflare are reused automatically.",
                 bg=COLORS["bg"], fg=COLORS["text_secondary"], font=("DejaVu Sans", 9), wraplength=560, justify="left",
-            ).pack(anchor="w", pady=(0, 10))
+            ).pack(anchor="w", pady=(0, 6))
 
         btn_row = tk.Frame(pi, bg=COLORS["bg"])
         btn_row.pack(fill="x", pady=(10, 0))
         RoundedButton(
-            btn_row, text="Run Guided Repair Wizard", command=app._launch_repair_wizard, variant="primary", height=34, radius=8, font=("DejaVu Sans", 9, "bold")
+            btn_row,
+            text="Repair Now (Skip Setup)",
+            command=app._start_quick_repair,
+            variant="primary",
+            height=34,
+            radius=8,
+            font=("DejaVu Sans", 9, "bold"),
         ).pack(side="left", padx=(0, 8))
         RoundedButton(
-            btn_row, text="Restore Local Backup", command=app._start_rollback, variant="secondary", height=34, radius=8, font=("DejaVu Sans", 9, "bold")
+            btn_row,
+            text="Edit Settings...",
+            command=app._launch_repair_wizard,
+            variant="secondary",
+            height=34,
+            radius=8,
+            font=("DejaVu Sans", 9, "bold"),
+        ).pack(side="left", padx=(0, 8))
+        RoundedButton(
+            btn_row,
+            text="Restore Backup",
+            command=app._start_rollback,
+            variant="ghost",
+            height=34,
+            radius=8,
+            font=("DejaVu Sans", 9),
         ).pack(side="left")
 
     elif tab == "update":

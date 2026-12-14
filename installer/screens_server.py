@@ -488,11 +488,17 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
         )
         InfoBanner(ci, text=guide_txt, tone="info").pack(fill="x", pady=(7, 7))
 
+        preserve_bot1 = bool(getattr(app, "_can_preserve_bot1_token", lambda: False)())
+        bot1_title = (
+            "Bot 1 Token (Xyran AI — saved on Cloudflare, leave blank to keep)"
+            if preserve_bot1
+            else "Bot 1 Token (Xyran AI)"
+        )
         tk.Label(
             ci,
-            text="Bot 1 Token (Xyran AI)",
+            text=bot1_title,
             bg=COLORS["bg"],
-            fg=COLORS["text"],
+            fg=COLORS["success"] if preserve_bot1 else COLORS["text"],
             font=("DejaVu Sans", 9, "bold"),
             anchor="w",
         ).pack(fill="x", pady=(0, 2))
@@ -500,7 +506,7 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
             ci,
             app.token_var,
             left_icon="key",
-            placeholder="Paste Bot 1 token here...",
+            placeholder="Leave blank to keep existing Bot 1 token..." if preserve_bot1 else "Paste Bot 1 token here...",
             secret=True,
             height=33,
         ).pack(fill="x", pady=(0, 5))
@@ -782,11 +788,29 @@ def render_ai_plan_step(app: Any, parent: tk.Frame) -> None:
 
         left_k = tk.Frame(row_inputs, bg=COLORS["bg"])
         left_k.grid(row=0, column=0, sticky="ew", padx=(0, 10))
+        secret_env_name = f"{active_prov.upper()}_API_KEY"
+        has_saved_ai_key = (
+            app.mode_var.get() == "repair"
+            and secret_env_name in getattr(app, "existing_secrets", set())
+        )
         tk.Label(
-            left_k, text=f"{active_label} API Key (paid per your provider plan)",
-            bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold"),
+            left_k,
+            text=(
+                f"{active_label} API Key (saved on Cloudflare — leave blank to keep)"
+                if has_saved_ai_key
+                else f"{active_label} API Key (paid per your provider plan)"
+            ),
+            bg=COLORS["bg"],
+            fg=COLORS["success"] if has_saved_ai_key else COLORS["text"],
+            font=("DejaVu Sans", 8, "bold"),
         ).pack(anchor="w", pady=(0, 2))
-        RoundedTextField(left_k, key_var, secret=True, height=36).pack(fill="x")
+        RoundedTextField(
+            left_k,
+            key_var,
+            placeholder="Leave blank to keep existing key..." if has_saved_ai_key else "",
+            secret=True,
+            height=36,
+        ).pack(fill="x")
 
         right_m = tk.Frame(row_inputs, bg=COLORS["bg"])
         right_m.grid(row=0, column=1, sticky="ew")

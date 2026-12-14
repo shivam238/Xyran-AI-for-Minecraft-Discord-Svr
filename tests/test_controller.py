@@ -319,12 +319,34 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual(restored_dsrv["BotToken"], "old_token")
             self.assertFalse((srv / "plugins/XyranBridge.jar").exists())
 
-            # Repair reuses existing install_id and keys
+            # Repair reuses existing install_id and keys, and succeeds WITHOUT re-entering Bot 1 token, relay_token, IDs, or API keys
             receipt_before = json.loads((srv / ".xyran/receipt.json").read_text(encoding="utf-8"))
-            repair_res = controller.install({**opts, "mode": "repair"}, logs.append, lambda: False)
+            repair_res = controller.install({"folder": str(srv), "mode": "repair"}, logs.append, lambda: False)
             self.assertEqual(repair_res["Cloudflare Worker"], "Verified")
             receipt_after = json.loads((srv / ".xyran/receipt.json").read_text(encoding="utf-8"))
             self.assertEqual(receipt_before["install_id"], receipt_after["install_id"])
+
+            # Pre-config.json legacy install recovery via Cloudflare Worker settings API
+            (srv / ".xyran/config.json").unlink(missing_ok=True)
+            with mock.patch.object(
+                controller,
+                "fetch_worker_settings",
+                return_value={
+                    "vars": {
+                        "BOT_ID": "444444444444444444",
+                        "BRIDGE": "555555555555555555",
+                        "OWNER_ID": opts["owner"],
+                        "GUILD": opts["guild"],
+                        "CHANNEL": opts["channel"],
+                    },
+                    "secrets": ["DISCORD_TOKEN", "PAPER_KEY", "VISION_KEY"],
+                },
+            ):
+                loaded = controller.load_existing_install_config(str(srv))
+                self.assertTrue(loaded["can_quick_repair"])
+                self.assertEqual(loaded["values"]["owner"], opts["owner"])
+                repair_legacy = controller.install({"folder": str(srv), "mode": "repair"}, logs.append, lambda: False)
+                self.assertEqual(repair_legacy["Cloudflare Worker"], "Verified")
 
             # Uninstall preserves world and unrelated plugins while removing Xyran
             un_res = controller.uninstall(str(srv), delete_worker=True)

@@ -1158,6 +1158,290 @@ def diagnose(value: str) -> Dict[str, Any]:
     }
 
 
+def _read_wrangler_oauth_token() -> Optional[str]:
+    if PROFILE is None:
+        return None
+    base = Path(PROFILE.name)
+    for cfg in sorted(base.rglob("default.toml")):
+        try:
+            text = cfg.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        m = re.search(r'^\s*oauth_token\s*=\s*["\']([^"\']+)["\']', text, re.MULTILINE)
+        if m:
+            return m.group(1).strip()
+    return None
+
+
+def fetch_worker_settings(account_id: str, worker_name: str) -> Optional[Dict[str, Any]]:
+    """Read deployed Worker plaintext vars and secret binding names via Cloudflare API."""
+    if not re.fullmatch(r"[0-9a-f]{32}", str(account_id or "")) or not worker_name:
+        return None
+    token = _read_wrangler_oauth_token()
+    if not token:
+        return None
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/scripts/{worker_name}/settings"
+    try:
+        res = request(url, "Bearer " + token)
+    except Exception:
+        return None
+    result = res.get("result") if isinstance(res, dict) else None
+    if not isinstance(result, dict):
+        return None
+    vars_map: Dict[str, str] = {}
+    secrets_list: List[str] = []
+    for binding in result.get("bindings") or []:
+        if not isinstance(binding, dict):
+            continue
+        b_type = str(binding.get("type") or "")
+        b_name = str(binding.get("name") or "")
+        if not b_name:
+            continue
+        if b_type == "plain_text" and "text" in binding:
+            vars_map[b_name] = str(binding["text"])
+        elif b_type in ("secret_text", "secret_key"):
+            secrets_list.append(b_name)
+    return {"vars": vars_map, "secrets": secrets_list}
+
+
+def _read_local_discordsrv_config(root: Path) -> Dict[str, str]:
+    out: Dict[str, str] = {}
+    cfg_path = member(root, "plugins/DiscordSRV/config.yml")
+    if not cfg_path.is_file():
+        return out
+    try:
+        data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    except Exception:
+        return out
+    if not isinstance(data, dict):
+        return out
+    bot_tok = str(data.get("BotToken") or "").strip()
+    if bot_tok and bot_tok != "BOTTOKEN":
+        out["relay_token"] = bot_tok
+    chans = data.get("Channels")
+    if isinstance(chans, dict):
+        glob = str(chans.get("global") or "").strip()
+        if re.fullmatch(r"[1-9][0-9]{16,19}", glob):
+            out["channel"] = glob
+    return out
+
+
+def _read_saved_config_snapshot(root: Path) -> Dict[str, Any]:
+    cfg_path = member(root, ".xyran/config.json")
+    if not cfg_path.is_file():
+        return {}
+    try:
+        data = json.loads(cfg_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_config_snapshot(
+    root: Path,
+    account_id: str,
+    opts: Dict[str, Any],
+    ai_id: str,
+    relay_id: str,
+    saved_secrets: List[str],
+) -> None:
+    """Persist non-secret setup options (0600) so future Repair skips already-configured steps."""
+    ai_plan = str(opts.get("ai_plan") or "").strip()
+    if not ai_plan:
+        has_ai_secret = any(s in saved_secrets for s in ("GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"))
+        ai_plan = "custom" if has_ai_secret else "free"
+    snap = {
+        "account": account_id,
+        "owner": str(opts.get("owner") or "").strip(),
+        "guild": str(opts.get("guild") or "").strip(),
+        "channel": str(opts.get("channel") or "").strip(),
+        "ai_bot_id": ai_id,
+        "relay_bot_id": relay_id,
+        "display_name": str(opts.get("display_name") or "Xyran").strip() or "Xyran",
+        "trigger": str(opts.get("trigger") or "xyran").strip().lower() or "xyran",
+        "language_mode": str(opts.get("language_mode") or "auto").strip().lower() or "auto",
+        "personality_note": str(opts.get("personality_note") or "").strip(),
+        "model": str(opts.get("model") or SUPPORTED_MODELS[0]).strip(),
+        "ai_plan": ai_plan,
+        "ai_providers": str(opts.get("ai_providers") or "gemini,openai,openrouter").strip(),
+        "gemini_model": str(opts.get("gemini_model") or "").strip(),
+        "openai_model": str(opts.get("openai_model") or "").strip(),
+        "openrouter_model": str(opts.get("openrouter_model") or "").strip(),
+        "vision_enabled": "false" if str(opts.get("vision_enabled", "true")).lower() == "false" else "true",
+        "daily": str(opts.get("daily") or "200").strip(),
+        "budget": str(opts.get("budget") or "7800").strip(),
+        "days": str(opts.get("days") or "7").strip(),
+        "output": str(opts.get("output") or "128").strip(),
+        "context": str(opts.get("context") or "3000").strip(),
+        "saved_secrets": sorted(set(saved_secrets)),
+    }
+    private(member(root, ".xyran/config.json"), json.dumps(snap, indent=2).encode("utf-8"), mode=0o600)
+
+
+def load_existing_install_config(value: str, check_network: bool = True) -> Dict[str, Any]:
+    """Load installed Xyran config from disk, DiscordSRV config, and active Cloudflare Worker."""
+    root = folder(value)
+    receipt_path = member(root, ".xyran/receipt.json")
+    receipt_data: Dict[str, Any] = {}
+    if receipt_path.is_file():
+        try:
+            loaded = json.loads(receipt_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                receipt_data = loaded
+        except Exception:
+            receipt_data = {}
+
+    has_receipt = bool(receipt_data.get("install_id"))
+    saved_cfg = _read_saved_config_snapshot(root)
+    dsrv_cfg = _read_local_discordsrv_config(root)
+
+    keys_ok = True
+    bridge_key = ""
+    for kname in ("plugins/XyranBridge/bridge.key", "plugins/XyranBridge/vision.key"):
+        kf = member(root, kname)
+        if not kf.is_file():
+            keys_ok = False
+            continue
+        val = kf.read_text(encoding="utf-8").strip()
+        if not re.fullmatch(r"[0-9a-f]{64}", val):
+            keys_ok = False
+        elif kname.endswith("bridge.key"):
+            bridge_key = val
+
+    plugins = member(root, "plugins")
+    has_bridge = plugins.is_dir() and any(plugins.glob("*[Xx]yran*.jar"))
+    has_dsrv = plugins.is_dir() and any(plugins.glob("DiscordSRV*.jar"))
+
+    values: Dict[str, Any] = {
+        "account": str(receipt_data.get("account") or saved_cfg.get("account") or ""),
+        "relay_token": str(dsrv_cfg.get("relay_token") or ""),
+        "channel": str(dsrv_cfg.get("channel") or saved_cfg.get("channel") or ""),
+        "guild": str(saved_cfg.get("guild") or ""),
+        "owner": str(saved_cfg.get("owner") or ""),
+        "ai_bot_id": str(saved_cfg.get("ai_bot_id") or ""),
+        "relay_bot_id": str(saved_cfg.get("relay_bot_id") or ""),
+        "display_name": str(saved_cfg.get("display_name") or "Xyran"),
+        "trigger": str(saved_cfg.get("trigger") or "xyran"),
+        "language_mode": str(saved_cfg.get("language_mode") or "auto"),
+        "personality_note": str(saved_cfg.get("personality_note") or ""),
+        "model": str(saved_cfg.get("model") or SUPPORTED_MODELS[0]),
+        "ai_plan": str(saved_cfg.get("ai_plan") or "free"),
+        "ai_providers": str(saved_cfg.get("ai_providers") or "gemini,openai,openrouter"),
+        "gemini_model": str(saved_cfg.get("gemini_model") or "gemini-2.5-flash"),
+        "openai_model": str(saved_cfg.get("openai_model") or "gpt-4o-mini"),
+        "openrouter_model": str(saved_cfg.get("openrouter_model") or "openrouter/free"),
+        "vision_enabled": str(saved_cfg.get("vision_enabled") or "true"),
+        "daily": str(saved_cfg.get("daily") or "200"),
+        "budget": str(saved_cfg.get("budget") or "7800"),
+        "days": str(saved_cfg.get("days") or "7"),
+        "output": str(saved_cfg.get("output") or "128"),
+        "context": str(saved_cfg.get("context") or "3000"),
+    }
+    saved_secrets: set[str] = set(saved_cfg.get("saved_secrets") or [])
+
+    if check_network and values["relay_token"] and values["channel"] and (not values["guild"] or not values["relay_bot_id"]):
+        try:
+            if not values["guild"]:
+                ch = request("https://discord.com/api/v10/channels/" + values["channel"], "Bot " + values["relay_token"])
+                if isinstance(ch, dict) and ch.get("guild_id"):
+                    values["guild"] = str(ch["guild_id"])
+            if not values["relay_bot_id"]:
+                rb = request("https://discord.com/api/v10/users/@me", "Bot " + values["relay_token"])
+                if isinstance(rb, dict) and rb.get("id"):
+                    values["relay_bot_id"] = str(rb["id"])
+        except Exception:
+            pass
+
+    cf_connected = PROFILE is not None
+    if check_network and cf_connected and values["account"] and receipt_data.get("worker_name"):
+        wf = fetch_worker_settings(values["account"], str(receipt_data["worker_name"]))
+        if isinstance(wf, dict):
+            wvars = wf.get("vars") or {}
+            wsecs = wf.get("secrets") or []
+            saved_secrets.update(wsecs)
+            var_map = {
+                "BOT_ID": "ai_bot_id",
+                "BRIDGE": "relay_bot_id",
+                "OWNER_ID": "owner",
+                "GUILD": "guild",
+                "CHANNEL": "channel",
+                "DISPLAY_NAME": "display_name",
+                "TRIGGER": "trigger",
+                "LANGUAGE_MODE": "language_mode",
+                "PERSONALITY_NOTE": "personality_note",
+                "MODEL": "model",
+                "AI_PROVIDERS": "ai_providers",
+                "GEMINI_MODEL": "gemini_model",
+                "OPENAI_MODEL": "openai_model",
+                "OPENROUTER_MODEL": "openrouter_model",
+                "VISION_ENABLED": "vision_enabled",
+                "DAILY": "daily",
+                "BUDGET": "budget",
+                "DAYS": "days",
+                "OUTPUT": "output",
+                "CONTEXT": "context",
+            }
+            for src_key, dst_key in var_map.items():
+                if wvars.get(src_key):
+                    values[dst_key] = str(wvars[src_key])
+            if any(k in saved_secrets for k in ("GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY")):
+                values["ai_plan"] = "custom"
+
+    worker_live: Optional[bool] = None
+    discord_live: Optional[bool] = None
+    discord_fatal: Optional[int] = None
+    endpoint = str(receipt_data.get("endpoint") or "")
+    if check_network and endpoint and bridge_key and receipt_data.get("install_id"):
+        try:
+            ver = request(
+                origin(endpoint, str(receipt_data["install_id"])) + "/community/v1/verify",
+                "Bearer " + bridge_key,
+            )
+            worker_live = ver.get("install_id") == receipt_data["install_id"]
+            discord_live = bool(ver.get("discord"))
+            if ver.get("discord_fatal") is not None:
+                discord_fatal = int(ver["discord_fatal"])
+        except Exception:
+            worker_live = False
+
+    missing: List[str] = []
+    if not has_receipt:
+        missing.append("receipt")
+    if not values["relay_token"]:
+        missing.append("relay_token")
+    if not values["channel"]:
+        missing.append("channel")
+    if not values["guild"]:
+        missing.append("guild")
+    if not values["owner"]:
+        missing.append("owner")
+    if not values["ai_bot_id"]:
+        missing.append("ai_bot_id")
+
+    return {
+        "has_receipt": has_receipt,
+        "paper_ok": paper(root),
+        "keys_ok": keys_ok,
+        "has_bridge": has_bridge,
+        "has_dsrv": has_dsrv,
+        "has_relay_config": bool(values["relay_token"] and values["channel"]),
+        "has_discord_secret": (
+            "DISCORD_TOKEN" in saved_secrets
+            or bool(endpoint and receipt_data.get("stage") in ("deployed", "installed"))
+        ),
+        "saved_secrets": sorted(saved_secrets),
+        "receipt": receipt_data,
+        "cloudflare_connected": cf_connected,
+        "worker_live": worker_live,
+        "discord_live": discord_live,
+        "discord_fatal": discord_fatal,
+        "endpoint": endpoint,
+        "values": values,
+        "missing": missing,
+        "can_quick_repair": bool(has_receipt and not missing),
+    }
+
+
 def client(value: str) -> Dict[str, str]:
     root = folder(value)
     meta = member(root, "mmc-pack.json")
@@ -1762,9 +2046,57 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
                 raise ValueError(
                     "Existing Xyran plugin detected without a receipt. Review plugins/ first."
                 )
-        acct = owner_id(o["account"], r"[0-9a-f]{32}")
+
+        # In Repair mode, hydrate omitted settings automatically from receipt, DiscordSRV, .xyran/config.json, and Worker vars
+        opts: Dict[str, Any] = dict(o)
+        saved_secrets_hint: set[str] = set()
+        if mode == "repair" and existing_state:
+            existing_info = load_existing_install_config(str(root), check_network=False)
+            saved_secrets_hint.update(existing_info.get("saved_secrets") or [])
+            hydrated = dict(existing_info.get("values") or {})
+            if PROFILE is not None and existing_state.get("account") and existing_state.get("worker_name"):
+                wf = fetch_worker_settings(str(existing_state["account"]), str(existing_state["worker_name"]))
+                if isinstance(wf, dict):
+                    saved_secrets_hint.update(wf.get("secrets") or [])
+                    wvars = wf.get("vars") or {}
+                    for src_key, dst_key in (
+                        ("BOT_ID", "ai_bot_id"),
+                        ("BRIDGE", "relay_bot_id"),
+                        ("OWNER_ID", "owner"),
+                        ("GUILD", "guild"),
+                        ("CHANNEL", "channel"),
+                        ("DISPLAY_NAME", "display_name"),
+                        ("TRIGGER", "trigger"),
+                        ("LANGUAGE_MODE", "language_mode"),
+                        ("PERSONALITY_NOTE", "personality_note"),
+                        ("MODEL", "model"),
+                        ("AI_PROVIDERS", "ai_providers"),
+                        ("GEMINI_MODEL", "gemini_model"),
+                        ("OPENAI_MODEL", "openai_model"),
+                        ("OPENROUTER_MODEL", "openrouter_model"),
+                        ("VISION_ENABLED", "vision_enabled"),
+                        ("DAILY", "daily"),
+                        ("BUDGET", "budget"),
+                        ("DAYS", "days"),
+                        ("OUTPUT", "output"),
+                        ("CONTEXT", "context"),
+                    ):
+                        if wvars.get(src_key) and not hydrated.get(dst_key):
+                            hydrated[dst_key] = str(wvars[src_key])
+            for k, v in hydrated.items():
+                if not str(opts.get(k) or "").strip() and str(v or "").strip():
+                    opts[k] = v
+            if not str(opts.get("guild") or "").strip() and opts.get("relay_token") and opts.get("channel"):
+                try:
+                    ch_info = request("https://discord.com/api/v10/channels/" + str(opts["channel"]), "Bot " + str(opts["relay_token"]))
+                    if isinstance(ch_info, dict) and ch_info.get("guild_id"):
+                        opts["guild"] = str(ch_info["guild_id"])
+                except Exception:
+                    pass
+
+        acct = owner_id(opts["account"], r"[0-9a-f]{32}")
         for name in ("guild", "owner", "channel"):
-            owner_id(o[name], r"[1-9][0-9]{16,19}")
+            owner_id(opts[name], r"[1-9][0-9]{16,19}")
         if acct not in dict(accounts()):
             raise ValueError("Selected Cloudflare account is unavailable.")
 
@@ -1774,31 +2106,57 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
             progress(label)
 
         step("Checking both Discord bot identities and the selected channel")
-        ids: List[str] = []
-        for key in ("token", "relay_token"):
-            bot = discord(o[key])
-            if not bot.get("bot"):
-                raise ValueError("A Discord application bot is required.")
-            ids.append(owner_id(bot["id"], r"[1-9][0-9]{16,19}"))
-            chan = request("https://discord.com/api/v10/channels/" + o["channel"], "Bot " + o[key])
-            if chan.get("guild_id") != o["guild"] or chan.get("type") != 0:
-                raise ValueError("Select a guild text channel that both bots can access.")
-        if len(set([*ids, o["owner"]])) != 3:
-            raise ValueError("Use two distinct bots and a human owner ID.")
-        try:
-            ai_app = request("https://discord.com/api/v10/oauth2/applications/@me", "Bot " + o["token"])
-            if "flags" in ai_app and not (
-                int(ai_app["flags"] or 0) & (GATEWAY_MESSAGE_CONTENT | GATEWAY_MESSAGE_CONTENT_LIMITED)
-            ):
-                raise ValueError(
-                    "Enable 'Message Content Intent' for Bot 1 (Xyran AI) in Discord Developer Portal → "
-                    "Bot → Privileged Gateway Intents → Save Changes, then click Retry."
-                )
-        except ValueError as intent_err:
-            if "Message Content Intent" in str(intent_err):
-                raise
+        token_supplied = bool(str(opts.get("token") or "").strip())
+        keep_existing_bot1 = (
+            mode == "repair"
+            and not token_supplied
+            and bool(existing_state and existing_state.get("endpoint"))
+            and bool(str(opts.get("ai_bot_id") or "").strip())
+            and (
+                "DISCORD_TOKEN" in saved_secrets_hint
+                or (existing_state or {}).get("stage") in ("deployed", "installed")
+            )
+        )
+        if not token_supplied and not keep_existing_bot1:
+            raise ValueError("Bot 1 (Xyran AI) token is required.")
 
-        files = relay_files(root, o, export)
+        ids: List[str] = []
+        if token_supplied:
+            bot1 = discord(opts["token"])
+            if not bot1.get("bot"):
+                raise ValueError("A Discord application bot is required.")
+            ids.append(owner_id(bot1["id"], r"[1-9][0-9]{16,19}"))
+            chan1 = request("https://discord.com/api/v10/channels/" + opts["channel"], "Bot " + opts["token"])
+            if chan1.get("guild_id") != opts["guild"] or chan1.get("type") != 0:
+                raise ValueError("Select a guild text channel that both bots can access.")
+        else:
+            ids.append(owner_id(opts["ai_bot_id"], r"[1-9][0-9]{16,19}"))
+
+        bot2 = discord(opts["relay_token"])
+        if not bot2.get("bot"):
+            raise ValueError("A Discord application bot is required.")
+        ids.append(owner_id(bot2["id"], r"[1-9][0-9]{16,19}"))
+        chan2 = request("https://discord.com/api/v10/channels/" + opts["channel"], "Bot " + opts["relay_token"])
+        if chan2.get("guild_id") != opts["guild"] or chan2.get("type") != 0:
+            raise ValueError("Select a guild text channel that both bots can access.")
+
+        if len(set([*ids, opts["owner"]])) != 3:
+            raise ValueError("Use two distinct bots and a human owner ID.")
+        if token_supplied:
+            try:
+                ai_app = request("https://discord.com/api/v10/oauth2/applications/@me", "Bot " + opts["token"])
+                if "flags" in ai_app and not (
+                    int(ai_app["flags"] or 0) & (GATEWAY_MESSAGE_CONTENT | GATEWAY_MESSAGE_CONTENT_LIMITED)
+                ):
+                    raise ValueError(
+                        "Enable 'Message Content Intent' for Bot 1 (Xyran AI) in Discord Developer Portal → "
+                        "Bot → Privileged Gateway Intents → Save Changes, then click Retry."
+                    )
+            except ValueError as intent_err:
+                if "Message Content Intent" in str(intent_err):
+                    raise
+
+        files = relay_files(root, opts, export)
         files["plugins/XyranBridge.jar"] = (ART / "XyranBridge.jar").read_bytes()
         for name in files:
             member(root, name)
@@ -1844,15 +2202,16 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
                 raise ValueError("Worker ownership check failed.")
 
         state["generation"] = str(int(state.get("generation", 1 if existing else 0) or (1 if existing else 0)) + 1)
-        cfg = config(state, o, *ids)
+        cfg = config(state, opts, *ids)
         creds: Dict[str, str] = {
             "PAPER_KEY": keys[0],
             "VISION_KEY": keys[1],
-            "DISCORD_TOKEN": o["token"],
         }
-        creds.update({k.upper() + "_API_KEY": o[k] for k in ("gemini", "openai", "openrouter") if o.get(k)})
-        if o.get("monitor_key") and re.fullmatch(r"[0-9a-f]{64}", str(o["monitor_key"])):
-            creds["MONITOR_KEY"] = str(o["monitor_key"])
+        if token_supplied:
+            creds["DISCORD_TOKEN"] = opts["token"]
+        creds.update({k.upper() + "_API_KEY": opts[k] for k in ("gemini", "openai", "openrouter") if opts.get(k)})
+        if opts.get("monitor_key") and re.fullmatch(r"[0-9a-f]{64}", str(opts["monitor_key"])):
+            creds["MONITOR_KEY"] = str(opts["monitor_key"])
             state["monitoring_enabled"] = True
 
         step("Deploying Worker, SQLite object, AI binding, secrets and watchdog")
@@ -1911,6 +2270,8 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
         state["stage"] = "installed"
         state["updated_at"] = datetime.now(timezone.utc).isoformat()
         private(receipt, json.dumps(state, indent=2).encode("utf-8"), mode=0o600)
+        persisted_secrets = list(saved_secrets_hint | set(creds.keys()))
+        _save_config_snapshot(root, acct, opts, ids[0], ids[1], persisted_secrets)
         return {
             "Cloudflare Worker": "Verified",
             "Database (SQLite DO)": "Verified",
@@ -1923,7 +2284,8 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
             "Update System": "Installed",
             "AI Engine": (
                 "Requires model request verification"
-                if any(o.get(k) for k in ("gemini", "openai", "openrouter"))
+                if any(opts.get(k) for k in ("gemini", "openai", "openrouter"))
+                or any(k in saved_secrets_hint for k in ("GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"))
                 else "Workers AI fallback only (no external keys)"
             ),
             "Remote Upload": "Upload plugins/ privately to your Paper host" if export else "Skipped",

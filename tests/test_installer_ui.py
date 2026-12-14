@@ -107,6 +107,7 @@ class InstallerUiTests(unittest.TestCase):
                 self.assertIsNotNone(wiz._validate_current_step())
 
                 # Valid Paper 26.3 folder enables Continue
+                wiz.token_var.set("")
                 wiz.folder_var.set(str(server_dir))
                 root.update_idletasks()
                 self.assertEqual(wiz.next_btn.cget("state"), "normal")
@@ -249,6 +250,7 @@ class InstallerUiTests(unittest.TestCase):
                 # Player Vision Mod flow: detects Paper server mistake & offers switch; catches missing Fabric API + can_auto_install
                 wiz._select_primary_choice("client")
                 self.assertEqual(wiz.mode_var.get(), "client")
+                wiz.token_var.set("")
                 wiz.folder_var.set(str(server_dir))
                 wiz._show_step(3)  # Paper server picked in Player mode
                 compat_srv = wiz._inspect_player_compat()
@@ -274,9 +276,46 @@ class InstallerUiTests(unittest.TestCase):
                 root.update_idletasks()
                 self.assertEqual(wiz.player_install_btn.cget("state"), "normal")
 
-                # Manage installation screen across tabs
+                # Manage installation screen across tabs + smart Repair prefill & skip
                 wiz._open_manage_mode()
                 self.assertEqual(wiz.steps[wiz.current_step_index][0], "manage")
+                (server_dir / ".xyran").mkdir(parents=True, exist_ok=True)
+                (server_dir / ".xyran/receipt.json").write_text(
+                    json.dumps({"install_id": "f" * 32, "account": "a" * 32, "endpoint": "https://xyran-" + ("f" * 32) + ".test.workers.dev"}),
+                    encoding="utf-8",
+                )
+                wiz.token_var.set("")
+                wiz.folder_var.set(str(server_dir))
+                wiz._handle_queue_event("diagnose_ok", {
+                    "diagnose": {"Paper 26.3": "Detected"},
+                    "existing": {
+                        "has_receipt": True,
+                        "paper_ok": True,
+                        "keys_ok": True,
+                        "has_relay_config": True,
+                        "has_discord_secret": True,
+                        "saved_secrets": ["DISCORD_TOKEN", "GEMINI_API_KEY"],
+                        "values": {
+                            "account": "a" * 32,
+                            "relay_token": "222222222222222222222222.cccccc.ddddddddddddddddddddddd",
+                            "ai_bot_id": "444444444444444444",
+                            "owner": "123456789012345678",
+                            "guild": "223456789012345678",
+                            "channel": "323456789012345678",
+                            "ai_plan": "custom",
+                        },
+                        "can_quick_repair": True,
+                        "missing": [],
+                    },
+                })
+                self.assertEqual(wiz.ai_bot_id_var.get(), "444444444444444444")
+                self.assertTrue(wiz._can_preserve_bot1_token())
+                self.assertEqual(wiz._build_install_options()["ai_plan"], "custom")
+                with mock.patch.object(wiz, "_start_execution") as exec_mock:
+                    wiz._handle_queue_event("repair_ready_ok", wiz.existing_install_info)
+                    exec_mock.assert_called_once()
+                    self.assertEqual(wiz.steps[wiz.current_step_index][0], "progress")
+                wiz._open_manage_mode()
                 for mtab in ("overview", "update", "config", "uninstall"):
                     wiz._set_manage_tab(mtab)
                     root.update_idletasks()
