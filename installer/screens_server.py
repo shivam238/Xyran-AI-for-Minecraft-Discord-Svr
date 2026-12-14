@@ -249,6 +249,20 @@ def render_folder_step(app: Any, parent: tk.Frame) -> None:
                 anchor="w",
             ).pack(fill="x", pady=(6, 0))
 
+    manage_row = tk.Frame(body, bg=COLORS["bg"])
+    manage_row.pack(fill="x", pady=(14, 0))
+    manage_lbl = tk.Label(
+        manage_row,
+        text="Already installed Xyran? Manage, Repair, Update, or Uninstall →",
+        bg=COLORS["bg"],
+        fg=COLORS["accent"],
+        font=("DejaVu Sans", 9, "bold"),
+        cursor="hand2",
+        anchor="w",
+    )
+    manage_lbl.pack(side="left")
+    manage_lbl.bind("<Button-1>", lambda _e: app._open_manage_mode())
+
 
 def render_cloudflare_step(app: Any, parent: tk.Frame) -> None:
     """Step 3 — Clean centered Connect Cloudflare screen matching the reference specification."""

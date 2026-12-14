@@ -938,7 +938,8 @@ class SetupWizardApp:
         dlg.configure(bg=COLORS["bg"])
         dlg.transient(self.root)
         dlg.grab_set()
-        dlg.geometry("620x440")
+        dlg.geometry("660x460")
+        dlg.minsize(620, 420)
 
         tk.Label(
             dlg, text="About Xyran & Privacy", bg=COLORS["bg"], fg=COLORS["text"],
@@ -950,29 +951,9 @@ class SetupWizardApp:
             bg=COLORS["bg"], fg=COLORS["text_secondary"], font=("DejaVu Sans", 9),
         ).pack(anchor="w", padx=22, pady=(0, 10))
 
-        txt = tk.Text(
-            dlg, wrap="word", bg=COLORS["bg_secondary"], fg=COLORS["text"],
-            relief="flat", bd=0, padx=14, pady=12, font=("DejaVu Sans", 9),
-            highlightthickness=1, highlightbackground=COLORS["border"],
-        )
-        txt.pack(fill="both", expand=True, padx=22, pady=(0, 12))
-
-        notices_path = PROJECT_ROOT / "docs/LICENSES_AND_NOTICES.md"
-        if notices_path.is_file():
-            content = notices_path.read_text(encoding="utf-8")
-        else:
-            content = (
-                "Xyran Community (Self-Hosted Minecraft AI)\n\n"
-                "- Credentials never leave your machine and are stored locally with 0600 permissions.\n"
-                "- Screen sharing (XyranSharing) is strictly consent-based: only on /xyran vision + !vision yes.\n"
-                "- Xyran never auto-restarts or modifies running worlds.\n"
-                "- DiscordSRV 1.30.5 runtime files follow DiscordSRV licensing terms."
-            )
-        txt.insert("1.0", content)
-        txt.configure(state="disabled")
-
+        # Pack bottom action bar before expanding Text so buttons stay visible at every height
         btn_row = tk.Frame(dlg, bg=COLORS["bg"])
-        btn_row.pack(fill="x", padx=22, pady=(0, 16))
+        btn_row.pack(side="bottom", fill="x", padx=22, pady=(0, 16))
         RoundedButton(
             btn_row,
             text="Manage Installation...",
@@ -994,6 +975,27 @@ class SetupWizardApp:
         RoundedButton(
             btn_row, text="Close", command=dlg.destroy, variant="primary", width=110, height=34, radius=8
         ).pack(side="right")
+
+        txt = tk.Text(
+            dlg, wrap="word", height=12, bg=COLORS["bg_secondary"], fg=COLORS["text"],
+            relief="flat", bd=0, padx=14, pady=12, font=("DejaVu Sans", 9),
+            highlightthickness=1, highlightbackground=COLORS["border"],
+        )
+        txt.pack(fill="both", expand=True, padx=22, pady=(0, 12))
+
+        notices_path = PROJECT_ROOT / "docs/LICENSES_AND_NOTICES.md"
+        if notices_path.is_file():
+            content = notices_path.read_text(encoding="utf-8")
+        else:
+            content = (
+                "Xyran Community (Self-Hosted Minecraft AI)\n\n"
+                "- Credentials never leave your machine and are stored locally with 0600 permissions.\n"
+                "- Screen sharing (XyranSharing) is strictly consent-based: only on /xyran vision + !vision yes.\n"
+                "- Xyran never auto-restarts or modifies running worlds.\n"
+                "- DiscordSRV 1.30.5 runtime files follow DiscordSRV licensing terms."
+            )
+        txt.insert("1.0", content)
+        txt.configure(state="disabled")
 
     # ------------------------------------------------------------------
     # Navigation
