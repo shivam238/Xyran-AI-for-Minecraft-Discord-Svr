@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Build Xyran-Setup-Windows.zip (no-unsigned-EXE Windows launcher package)."""
+"""Build portable launcher archives: Xyran-Setup-Windows.zip and Xyran-Setup-Linux.tar.gz."""
 from __future__ import annotations
 
 import hashlib
+import io
+import tarfile
 import zipfile
 from pathlib import Path
+from typing import List, Tuple
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 OUT_ZIP = DIST / "Xyran-Setup-Windows.zip"
+OUT_TAR = DIST / "Xyran-Setup-Linux.tar.gz"
+_FIXED_TIME = 1765756800  # 2026-12-15T00:00:00Z
 
 README_WINDOWS = (
     "Xyran-AI for Minecraft-Discord-Svr (Windows Launcher Package)\r\n"
@@ -24,22 +29,23 @@ README_WINDOWS = (
     "  Cloudflare sign-in if Node.js is not already installed.\r\n"
 )
 
+README_LINUX = (
+    "Xyran-AI for Minecraft-Discord-Svr (Linux Portable Launcher Package)\n"
+    "====================================================================\n\n"
+    "How to launch (works on older GLIBC distros and ARM64 too):\n"
+    "1. tar -xzf Xyran-Setup-Linux.tar.gz\n"
+    "2. cd Xyran-Setup-Linux\n"
+    "3. ./run-xyran-setup.sh\n\n"
+    "Portable Node.js 22 LTS + Wrangler install automatically on first\n"
+    "Cloudflare sign-in if Node.js is not already installed.\n"
+)
 
-def _add_file(zf: zipfile.ZipFile, src: Path, arcname: str, force_crlf: bool = False) -> None:
-    data = src.read_bytes()
-    if force_crlf:
-        data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-    info = zipfile.ZipInfo(arcname, date_time=(2026, 12, 15, 0, 0, 0))
-    info.compress_type = zipfile.ZIP_DEFLATED
-    zf.writestr(info, data)
 
-
-def build_zip() -> Path:
+def _collect_common_entries() -> List[Tuple[str, bytes]]:
     required = [
         DIST / "worker.mjs",
         DIST / "XyranBridge.jar",
         DIST / "XyranSharing.jar",
-        ROOT / "release-tools/Run-Xyran-Setup.bat",
         ROOT / "deployment/controller.py",
         ROOT / "deployment/preset.json",
         ROOT / "deployment/protection.json",
@@ -48,46 +54,98 @@ def build_zip() -> Path:
     ]
     for req in required:
         if not req.is_file():
-            raise FileNotFoundError(f"Missing required file for Windows zip: {req}")
+            raise FileNotFoundError(f"Missing required file for portable bundle: {req}")
 
-    DIST.mkdir(parents=True, exist_ok=True)
+    entries: List[Tuple[str, bytes]] = []
+    for art in ("worker.mjs", "XyranBridge.jar", "XyranSharing.jar"):
+        entries.append((f"dist/{art}", (DIST / art).read_bytes()))
+    for py in sorted((ROOT / "installer").glob("*.py")):
+        entries.append((f"installer/{py.name}", py.read_bytes()))
+    for rel in (
+        "deployment/controller.py",
+        "deployment/preset.json",
+        "deployment/protection.json",
+        "updater/release.py",
+        "docs/LICENSES_AND_NOTICES.md",
+    ):
+        entries.append((rel, (ROOT / rel).read_bytes()))
+    for pkg_init in ("deployment/__init__.py", "updater/__init__.py"):
+        init_file = ROOT / pkg_init
+        entries.append((pkg_init, init_file.read_bytes() if init_file.is_file() else b""))
+    return entries
+
+
+def build_zip(common: List[Tuple[str, bytes]]) -> Path:
+    bat_src = ROOT / "release-tools/Run-Xyran-Setup.bat"
+    if not bat_src.is_file():
+        raise FileNotFoundError(f"Missing required launcher: {bat_src}")
+    bat_bytes = bat_src.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+
     with zipfile.ZipFile(OUT_ZIP, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        _add_file(zf, ROOT / "release-tools/Run-Xyran-Setup.bat", "Run-Xyran-Setup.bat", force_crlf=True)
-        info = zipfile.ZipInfo("README-Windows.txt", date_time=(2026, 12, 15, 0, 0, 0))
-        info.compress_type = zipfile.ZIP_DEFLATED
-        zf.writestr(info, README_WINDOWS.encode("utf-8"))
+        for arcname, data in [
+            ("Run-Xyran-Setup.bat", bat_bytes),
+            ("README-Windows.txt", README_WINDOWS.encode("utf-8")),
+            *common,
+        ]:
+            info = zipfile.ZipInfo(arcname, date_time=(2026, 12, 15, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            zf.writestr(info, data)
+    return OUT_ZIP
 
-        for art in ("worker.mjs", "XyranBridge.jar", "XyranSharing.jar"):
-            _add_file(zf, DIST / art, f"dist/{art}")
 
-        for py in sorted((ROOT / "installer").glob("*.py")):
-            _add_file(zf, py, f"installer/{py.name}")
+def build_tar_gz(common: List[Tuple[str, bytes]]) -> Path:
+    sh_src = ROOT / "release-tools/run-xyran-setup.sh"
+    if not sh_src.is_file():
+        raise FileNotFoundError(f"Missing required launcher: {sh_src}")
+    sh_bytes = sh_src.read_bytes().replace(b"\r\n", b"\n")
+    prefix = "Xyran-Setup-Linux"
 
-        _add_file(zf, ROOT / "deployment/controller.py", "deployment/controller.py")
-        _add_file(zf, ROOT / "deployment/preset.json", "deployment/preset.json")
-        _add_file(zf, ROOT / "deployment/protection.json", "deployment/protection.json")
-        _add_file(zf, ROOT / "updater/release.py", "updater/release.py")
-        _add_file(zf, ROOT / "docs/LICENSES_AND_NOTICES.md", "docs/LICENSES_AND_NOTICES.md")
+    with tarfile.open(OUT_TAR, "w:gz") as tf:
+        all_items: List[Tuple[str, bytes, int]] = [
+            (f"{prefix}/run-xyran-setup.sh", sh_bytes, 0o755),
+            (f"{prefix}/README-Linux.txt", README_LINUX.encode("utf-8"), 0o644),
+            *[(f"{prefix}/{name}", data, 0o644) for name, data in common],
+        ]
+        for arcname, data, mode in all_items:
+            ti = tarfile.TarInfo(arcname)
+            ti.size = len(data)
+            ti.mode = mode
+            ti.mtime = _FIXED_TIME
+            ti.uid = 0
+            ti.gid = 0
+            ti.uname = "root"
+            ti.gname = "root"
+            tf.addfile(ti, io.BytesIO(data))
+    return OUT_TAR
 
-        for pkg_init in ("deployment/__init__.py", "updater/__init__.py"):
-            init_file = ROOT / pkg_init
-            if init_file.is_file():
-                _add_file(zf, init_file, pkg_init)
-            else:
-                zinfo = zipfile.ZipInfo(pkg_init, date_time=(2026, 12, 15, 0, 0, 0))
-                zinfo.compress_type = zipfile.ZIP_DEFLATED
-                zf.writestr(zinfo, b"")
 
+def refresh_sha256sums() -> None:
     lines = []
-    for name in ("XyranBridge.jar", "XyranSharing.jar", "worker.mjs", "Xyran-Setup-linux-x64", "Xyran-Setup-Windows.zip"):
+    for name in (
+        "XyranBridge.jar",
+        "XyranSharing.jar",
+        "worker.mjs",
+        "Xyran-Setup-linux-x64",
+        "Xyran-Setup-Windows.zip",
+        "Xyran-Setup-Linux.tar.gz",
+    ):
         target = DIST / name
         if target.is_file():
             digest = hashlib.sha256(target.read_bytes()).hexdigest()
             lines.append(f"{digest}  {name}")
     (DIST / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return OUT_ZIP
+
+
+def build_all() -> Tuple[Path, Path]:
+    DIST.mkdir(parents=True, exist_ok=True)
+    common = _collect_common_entries()
+    z = build_zip(common)
+    t = build_tar_gz(common)
+    refresh_sha256sums()
+    return z, t
 
 
 if __name__ == "__main__":
-    out = build_zip()
-    print(f"Built {out} ({out.stat().st_size} bytes)")
+    zip_out, tar_out = build_all()
+    print(f"Built {zip_out} ({zip_out.stat().st_size} bytes)")
+    print(f"Built {tar_out} ({tar_out.stat().st_size} bytes)")
