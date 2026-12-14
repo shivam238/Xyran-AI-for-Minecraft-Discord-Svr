@@ -1023,44 +1023,71 @@ def detect_targets() -> Dict[str, Any]:
     seen: set[Path] = set()
 
     home = Path.home()
-    server_roots = [
+    server_roots: List[Path] = [
         home / "Minecraft",
         home / "minecraft",
         home / "Servers",
+        home / "Server",
+        home / "server",
         home / "Games",
         home / "Desktop",
         home / "Documents",
+        home / "Downloads",
+        home / "OneDrive" / "Desktop",
+        home / "OneDrive" / "Documents",
+        home,
+        Path.cwd(),
+        ROOT,
     ]
-    skip_names = {"backups", "cache", "libraries", "logs", "plugins", "versions", ".git", "node_modules"}
+    if os.name == "nt":
+        for drv in ("C:/", "D:/", "E:/"):
+            for sub in ("Minecraft", "Servers", "Paper", "MCServer"):
+                server_roots.append(Path(drv) / sub)
+
+    skip_names = {
+        "backups", "cache", "libraries", "logs", "plugins", "versions",
+        ".git", "node_modules", "venv", ".venv", "__pycache__", "build",
+        "target", "dist", "android", "miniconda3", "anaconda3", "appdata",
+        "library", "snap",
+    }
+    visited_dirs: set[Path] = set()
     for base in server_roots:
         if not base.is_dir() or base.is_symlink():
             continue
+        max_depth = 3 if base in (home, Path.cwd(), ROOT) else 4
         candidates: List[Path] = []
         queue_dirs: List[Tuple[Path, int]] = [(base, 0)]
         while queue_dirs:
             cur, depth = queue_dirs.pop(0)
-            candidates.append(cur)
-            if depth >= 4:
+            try:
+                res_cur = cur.resolve()
+            except OSError:
+                continue
+            if res_cur in visited_dirs or is_protected_folder(res_cur):
+                continue
+            visited_dirs.add(res_cur)
+            candidates.append(res_cur)
+            if len(visited_dirs) > 2500 or depth >= max_depth:
                 continue
             try:
-                for child in cur.iterdir():
+                for child in res_cur.iterdir():
+                    low = child.name.lower()
                     if (
                         child.is_dir()
                         and not child.is_symlink()
-                        and child.name.lower() not in skip_names
-                        and not child.name.lower().startswith("world")
+                        and not child.name.startswith(".")
+                        and low not in skip_names
+                        and not low.startswith("world")
                     ):
                         queue_dirs.append((child, depth + 1))
             except OSError:
                 continue
-        for cand in candidates:
-            try:
-                resolved = cand.resolve()
-            except OSError:
-                continue
+        for resolved in candidates:
             if resolved in seen or is_protected_folder(resolved):
                 continue
-            if (resolved / "libraries/io/papermc/paper/paper-api").is_dir():
+            has_paper_libs = (resolved / "libraries/io/papermc/paper/paper-api").is_dir()
+            has_paper_jar = any(resolved.glob("paper*26.3*.jar"))
+            if has_paper_libs or has_paper_jar:
                 seen.add(resolved)
                 servers.append({"path": str(resolved), **diagnose(str(resolved))})
 

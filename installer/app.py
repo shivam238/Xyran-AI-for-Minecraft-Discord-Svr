@@ -1702,10 +1702,16 @@ class SetupWizardApp:
         elif kind == "detect_ok":
             self.is_busy = False
             self.detected_targets = payload
+            if step_key == "player_detect" and isinstance(payload, dict) and payload.get("clients"):
+                self.folder_var.set(payload["clients"][0]["path"])
+            elif step_key in ("folder", "manage") and isinstance(payload, dict) and payload.get("servers"):
+                first_srv = str(payload["servers"][0]["path"])
+                self.detected_choice_var.set(first_srv)
+                cur_dir = self.folder_var.get().strip()
+                if not cur_dir or not validate_server_folder_live(cur_dir, self.mode_var.get())["valid"]:
+                    self.folder_var.set(first_srv)
             if step_key in ("folder", "player_detect", "manage"):
                 self._show_step(self.current_step_index)
-                if step_key == "player_detect" and payload.get("clients"):
-                    self.folder_var.set(payload["clients"][0]["path"])
 
         elif kind == "detect_err":
             self.is_busy = False
