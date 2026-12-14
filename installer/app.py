@@ -462,12 +462,13 @@ class SetupWizardApp:
         if step_key == "edit_settings":
             self.back_btn.configure(
                 text="Back",
+                left_arrow=True,
                 command=lambda: self._show_step_key("manage"),
                 state="normal" if not self.is_busy else "disabled",
             )
-            self.back_btn.pack(side="left")
+            self.back_btn.pack(side="left", padx=(0, 10))
             self.next_btn.configure(
-                text="Save & Apply Changes",
+                text="Save & Apply",
                 right_arrow=False,
                 command=self._apply_edited_settings,
                 state="normal" if (not self.is_busy and self._validate_edit_settings() is None) else "disabled",
