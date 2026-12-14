@@ -503,6 +503,14 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue(seen_cmds)
         self.assertIn(str(node_bin.parent), seen_cmds[0][1]["PATH"].split(os.pathsep))
 
+        sub_msg = controller._format_cli_error("deploy", "✘ [ERROR] You need to register a workers.dev subdomain")
+        self.assertIn("dash.cloudflare.com", sub_msg)
+        mail_msg = controller._format_cli_error("deploy", "✘ [ERROR] Please verify your email address [code: 10063]")
+        self.assertIn("verify your Cloudflare account email", mail_msg)
+        gen_msg = controller._format_cli_error("deploy", "✘ [ERROR] Migration error Bearer secret_tok_123")
+        self.assertIn("Migration error", gen_msg)
+        self.assertNotIn("secret_tok_123", gen_msg)
+
 
 if __name__ == "__main__":
     unittest.main()

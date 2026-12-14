@@ -1394,6 +1394,31 @@ class SetupWizardApp:
             RoundedButton(
                 self.action_after_frame, text="Back to Edit", command=self._go_back, variant="secondary", width=120, height=34
             ).pack(side="left")
+            low_err = err.lower()
+            if "workers.dev" in low_err or "subdomain" in low_err:
+                acct = self._selected_account_id()
+                cf_url = (
+                    f"https://dash.cloudflare.com/{acct}/workers/onboarding"
+                    if re.fullmatch(r"[0-9a-f]{32}", acct)
+                    else "https://dash.cloudflare.com/?to=/:account/workers/onboarding"
+                )
+                RoundedButton(
+                    self.action_after_frame,
+                    text="Open Subdomain Setup ↗",
+                    command=lambda u=cf_url: self._open_url(u),
+                    variant="soft",
+                    width=205,
+                    height=34,
+                ).pack(side="left", padx=(8, 0))
+            elif "verify your cloudflare account email" in low_err:
+                RoundedButton(
+                    self.action_after_frame,
+                    text="Open Cloudflare Dashboard ↗",
+                    command=lambda: self._open_url("https://dash.cloudflare.com"),
+                    variant="soft",
+                    width=225,
+                    height=34,
+                ).pack(side="left", padx=(8, 0))
         self._update_nav_buttons("progress")
 
     def _poll_queue(self) -> None:

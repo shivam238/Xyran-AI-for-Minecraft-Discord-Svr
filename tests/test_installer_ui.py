@@ -218,6 +218,10 @@ class InstallerUiTests(unittest.TestCase):
                 wiz._handle_queue_event("exec_cancelled", "Cancelled cleanly by user.")
                 self.assertFalse(wiz.is_busy)
 
+                wiz._finish_execution_error("Cloudflare account does not have a free *.workers.dev subdomain yet.")
+                after_btns = [getattr(c, "_text", "") for c in wiz.action_after_frame.winfo_children()]
+                self.assertIn("Open Subdomain Setup ↗", after_btns)
+
                 wiz.is_busy = True
                 wiz._handle_queue_event("exec_ok", {"Cloudflare Worker": "Verified", "Paper Bridge": "Awaiting restart"})
                 self.assertEqual(wiz.steps[wiz.current_step_index][0], "complete")

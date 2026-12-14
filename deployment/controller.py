@@ -779,6 +779,42 @@ def _wrangler_paths() -> Tuple[Path, Path]:
     )
 
 
+def _format_cli_error(verb: str, err_text: str) -> str:
+    """Turn raw Wrangler stdout/stderr into an actionable, redacted error message."""
+    raw_lines = [ln.strip() for ln in err_text.splitlines() if ln.strip()]
+    # Redact anything resembling tokens, bearer headers, or 32+ char hex/API secrets
+    cleaned: List[str] = []
+    for ln in raw_lines:
+        if any(skip in ln.lower() for skip in ("telemetry", "log files have been written", "wrangler.log")):
+            continue
+        safe = re.sub(r"Bearer\s+\S+", "Bearer [redacted]", ln, flags=re.IGNORECASE)
+        safe = re.sub(r"\b[0-9a-fA-F]{40,}\b", "[redacted]", safe)
+        safe = re.sub(r"\bAIza[0-9A-Za-z_-]{20,}\b", "[redacted]", safe)
+        cleaned.append(safe)
+
+    low = "\n".join(cleaned).lower()
+    if "workers.dev" in low and ("subdomain" in low or "register" in low):
+        return (
+            "Cloudflare account does not have a free *.workers.dev subdomain yet. "
+            "Open dash.cloudflare.com → Workers & Pages to pick your free subdomain once, then click Retry."
+        )
+    if any(k in low for k in ("verify your email", "email address", "10063")):
+        return (
+            "Please verify your Cloudflare account email / accept Workers terms at dash.cloudflare.com, "
+            "then click Retry."
+        )
+
+    err_lines = [ln for ln in cleaned if "[error]" in ln.lower() or ln.startswith("✘") or "error:" in ln.lower()]
+    tail = err_lines[-3:] if err_lines else cleaned[-3:]
+    detail = " | ".join(tail)[:320]
+    if detail:
+        return f"Wrangler {verb} failed: {detail}"
+    return (
+        f"Wrangler {verb} failed. Check browser authorization, Workers subdomain, free plan and account permissions. "
+        "Retry with the same folder."
+    )
+
+
 def cli(args: List[str], cwd: Optional[Path] = None, extra: Optional[Dict[str, str]] = None) -> str:
     if PROFILE is None:
         raise ValueError("Connect Cloudflare first.")
@@ -888,11 +924,7 @@ def cli(args: List[str], cwd: Optional[Path] = None, extra: Optional[Dict[str, s
         if read_only and transient and attempt + 1 < max_attempts:
             time.sleep(1.5)
             continue
-        raise ValueError(
-            "Wrangler "
-            + args[0]
-            + " failed. Check browser authorization, Workers subdomain, free plan and account permissions. Retry with the same folder."
-        )
+        raise ValueError(_format_cli_error(args[0], err_text))
     raise ValueError("Wrangler " + args[0] + " failed.")
 
 
