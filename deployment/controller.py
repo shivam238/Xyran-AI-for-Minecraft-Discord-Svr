@@ -782,7 +782,7 @@ def _wrangler_paths() -> Tuple[Path, Path]:
 def _format_cli_error(verb: str, err_text: str) -> str:
     """Turn raw Wrangler stdout/stderr into an actionable, redacted error message."""
     raw_lines = [ln.strip() for ln in err_text.splitlines() if ln.strip()]
-    # Redact anything resembling tokens, bearer headers, or 32+ char hex/API secrets
+    # Redact anything resembling tokens, bearer headers, or 40+ char hex/API secrets
     cleaned: List[str] = []
     for ln in raw_lines:
         if any(skip in ln.lower() for skip in ("telemetry", "log files have been written", "wrangler.log")):
@@ -792,21 +792,21 @@ def _format_cli_error(verb: str, err_text: str) -> str:
         safe = re.sub(r"\bAIza[0-9A-Za-z_-]{20,}\b", "[redacted]", safe)
         cleaned.append(safe)
 
-    low = "\n".join(cleaned).lower()
-    if "workers.dev" in low and ("subdomain" in low or "register" in low):
+    err_lines = [ln for ln in cleaned if "[error]" in ln.lower() or ln.startswith("✘") or "error:" in ln.lower()]
+    tail = err_lines[-4:] if err_lines else cleaned[-4:]
+    detail = " | ".join(tail)[:420]
+    low = detail.lower()
+    if "register a workers.dev subdomain" in low or "code: 10007" in low:
         return (
-            "Cloudflare account does not have a free *.workers.dev subdomain yet. "
-            "Open dash.cloudflare.com → Workers & Pages to pick your free subdomain once, then click Retry."
+            "Cloudflare account does not have an active *.workers.dev subdomain yet. "
+            "Open Workers & Pages (or create a quick Hello World Worker once), then click Retry. "
+            f"Details: {detail}"
         )
-    if any(k in low for k in ("verify your email", "email address", "10063")):
+    if any(k in low for k in ("verify your email", "email address", "code: 10063")):
         return (
             "Please verify your Cloudflare account email / accept Workers terms at dash.cloudflare.com, "
-            "then click Retry."
+            f"then click Retry. Details: {detail}"
         )
-
-    err_lines = [ln for ln in cleaned if "[error]" in ln.lower() or ln.startswith("✘") or "error:" in ln.lower()]
-    tail = err_lines[-3:] if err_lines else cleaned[-3:]
-    detail = " | ".join(tail)[:320]
     if detail:
         return f"Wrangler {verb} failed: {detail}"
     return (
@@ -1397,6 +1397,7 @@ def config(state: Dict[str, Any], options: Dict[str, Any], ai: str, relay: str) 
 
     variables.update(
         ACTIVE="true",
+        GENERATION=str(state.get("generation") or variables.get("GENERATION", "1")),
         INSTALL_ID=state["install_id"],
         BOT_ID=ai,
         BRIDGE=relay,
@@ -1784,6 +1785,18 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
                 raise ValueError("Select a guild text channel that both bots can access.")
         if len(set([*ids, o["owner"]])) != 3:
             raise ValueError("Use two distinct bots and a human owner ID.")
+        try:
+            ai_app = request("https://discord.com/api/v10/oauth2/applications/@me", "Bot " + o["token"])
+            if "flags" in ai_app and not (
+                int(ai_app["flags"] or 0) & (GATEWAY_MESSAGE_CONTENT | GATEWAY_MESSAGE_CONTENT_LIMITED)
+            ):
+                raise ValueError(
+                    "Enable 'Message Content Intent' for Bot 1 (Xyran AI) in Discord Developer Portal → "
+                    "Bot → Privileged Gateway Intents → Save Changes, then click Retry."
+                )
+        except ValueError as intent_err:
+            if "Message Content Intent" in str(intent_err):
+                raise
 
         files = relay_files(root, o, export)
         files["plugins/XyranBridge.jar"] = (ART / "XyranBridge.jar").read_bytes()
@@ -1830,6 +1843,7 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
             if verified.get("install_id") != state["install_id"]:
                 raise ValueError("Worker ownership check failed.")
 
+        state["generation"] = str(int(state.get("generation", 1 if existing else 0) or (1 if existing else 0)) + 1)
         cfg = config(state, o, *ids)
         creds: Dict[str, str] = {
             "PAPER_KEY": keys[0],
@@ -1856,6 +1870,17 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
         health = request(endpoint + "/community/v1/verify", "Bearer " + keys[0])
         if health.get("install_id") != state["install_id"]:
             raise ValueError("Worker verification failed. Repair with this receipt.")
+        if not health.get("discord") and not health.get("discord_fatal"):
+            for _ in range(3):
+                time.sleep(1.0)
+                health = request(endpoint + "/community/v1/verify", "Bearer " + keys[0])
+                if health.get("discord") or health.get("discord_fatal"):
+                    break
+        if health.get("discord_fatal") == 4014:
+            raise ValueError(
+                "Discord rejected Bot 1 Gateway (4014): turn ON 'Message Content Intent' in Discord Developer Portal → "
+                "Bot → Privileged Gateway Intents → Save Changes, then click Retry."
+            )
 
         files["plugins/XyranBridge/origin"] = endpoint.encode("ascii")
         if export:

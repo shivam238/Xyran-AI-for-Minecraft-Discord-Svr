@@ -249,6 +249,8 @@ class ControllerTests(unittest.TestCase):
             if url.endswith("/users/@me"):
                 bot_id = "444444444444444444" if auth and "bot-one" in auth else "555555555555555555"
                 return {"id": bot_id, "bot": True, "username": "Bot"}
+            if url.endswith("/oauth2/applications/@me"):
+                return {"id": "444444444444444444", "flags": controller.GATEWAY_MESSAGE_CONTENT}
             if "/channels/" in url:
                 return {"id": opts["channel"], "guild_id": opts["guild"], "type": 0}
             if url.endswith("/community/v1/verify"):
@@ -359,6 +361,7 @@ class ControllerTests(unittest.TestCase):
                  {"id": opts["channel"], "guild_id": opts["guild"], "type": 0},
                  {"id": "555555555555555555", "bot": True},
                  {"id": opts["channel"], "guild_id": opts["guild"], "type": 0},
+                 {"id": "444444444444444444", "flags": controller.GATEWAY_MESSAGE_CONTENT},
              ]):
             with self.assertRaisesRegex(ValueError, "Cancelled"):
                 controller.install(opts, lambda _m: None, cancel_after_two)
@@ -504,9 +507,13 @@ class ControllerTests(unittest.TestCase):
         self.assertIn(str(node_bin.parent), seen_cmds[0][1]["PATH"].split(os.pathsep))
 
         sub_msg = controller._format_cli_error("deploy", "✘ [ERROR] You need to register a workers.dev subdomain")
-        self.assertIn("dash.cloudflare.com", sub_msg)
+        self.assertIn("Workers & Pages", sub_msg)
+        self.assertIn("Details:", sub_msg)
         mail_msg = controller._format_cli_error("deploy", "✘ [ERROR] Please verify your email address [code: 10063]")
         self.assertIn("verify your Cloudflare account email", mail_msg)
+        mix_msg = controller._format_cli_error("deploy", "▲ [WARNING] workers.dev subdomain preview\n✘ [ERROR] Real cause [code: 10099]")
+        self.assertIn("Real cause", mix_msg)
+        self.assertNotIn("does not have an active", mix_msg)
         gen_msg = controller._format_cli_error("deploy", "✘ [ERROR] Migration error Bearer secret_tok_123")
         self.assertIn("Migration error", gen_msg)
         self.assertNotIn("secret_tok_123", gen_msg)

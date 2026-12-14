@@ -943,6 +943,11 @@ export class Xyran extends DurableObject<Config> {
     if (path === "/community/v1/status" || path === "/community/v1/verify") {
       const key = path.endsWith("/status") ? this.env.MONITOR_KEY : this.env.PAPER_KEY;
       if (request.method !== "GET" || !await authorizedBearer(request,key)) return new Response(null,{status:404});
+      if (path.endsWith("/verify")) {
+        if (!this.gateway.ready && !this.gateway.state.fatal) this.ctx.waitUntil(this.health());
+        return Response.json({install_id:this.env.INSTALL_ID,version:"0.1.0",protocol:1,
+          bridge:this.paper.connected(),discord:this.gateway.ready,discord_fatal:this.gateway.state.fatal ?? null,checked_at:Date.now()}, {headers:{"Cache-Control":"no-store"}});
+      }
       return Response.json({install_id:this.env.INSTALL_ID,version:"0.1.0",protocol:1,
         bridge:this.paper.connected(),discord:this.gateway.ready,checked_at:Date.now()}, {headers:{"Cache-Control":"no-store"}});
     }
