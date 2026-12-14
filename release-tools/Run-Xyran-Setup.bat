@@ -27,7 +27,7 @@ if not defined PY_EXE (
     if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "PY_ARCH=arm64"
     set "XYRAN_PY_URL=https://www.python.org/ftp/python/3.12.10/python-3.12.10-!PY_ARCH!.exe"
     set "XYRAN_PY_INST=%TEMP%\python-3.12.10-!PY_ARCH!.exe"
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri $env:XYRAN_PY_URL -OutFile $env:XYRAN_PY_INST; $sig=Get-AuthenticodeSignature $env:XYRAN_PY_INST; if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Python Software Foundation') { throw 'Invalid Python Software Foundation digital signature.' }"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; $ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri $env:XYRAN_PY_URL -OutFile $env:XYRAN_PY_INST; $sig=Get-AuthenticodeSignature $env:XYRAN_PY_INST; if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Python Software Foundation') { throw 'Invalid Python Software Foundation digital signature.' }"
     if errorlevel 1 (
         echo.
         echo ERROR: Could not download or verify official Python 3.12.
@@ -35,7 +35,7 @@ if not defined PY_EXE (
         pause
         exit /b 1
     )
-    "!XYRAN_PY_INST!" /quiet InstallAllUsers=0 PrependPath=1 Include_test=0
+    "!XYRAN_PY_INST!" /quiet InstallAllUsers=0 PrependPath=1 Include_test=0 Include_tcltk=1
     del /f /q "!XYRAN_PY_INST!" >nul 2>&1
     call :find_python
 )
@@ -96,7 +96,7 @@ exit /b 0
 :find_python
 for %%C in ("%LOCALAPPDATA%\Programs\Python\Python313\python.exe" "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" "%LOCALAPPDATA%\Programs\Python\Python311\python.exe" "%LOCALAPPDATA%\Programs\Python\Python310\python.exe" "%ProgramFiles%\Python313\python.exe" "%ProgramFiles%\Python312\python.exe") do (
     if exist "%%~C" (
-        "%%~C" -c "import sys; assert sys.version_info >= (3, 10)" >nul 2>&1
+        "%%~C" -c "import sys, tkinter; assert sys.version_info >= (3, 10)" >nul 2>&1
         if !errorlevel! equ 0 (
             set "PY_EXE=%%~C"
             goto :eof
@@ -105,7 +105,7 @@ for %%C in ("%LOCALAPPDATA%\Programs\Python\Python313\python.exe" "%LOCALAPPDATA
 )
 where py >nul 2>&1
 if !errorlevel! equ 0 (
-    py -3 -c "import sys; assert sys.version_info >= (3, 10)" >nul 2>&1
+    py -3 -c "import sys, tkinter; assert sys.version_info >= (3, 10)" >nul 2>&1
     if !errorlevel! equ 0 (
         set "PY_EXE=py -3"
         goto :eof
@@ -113,7 +113,7 @@ if !errorlevel! equ 0 (
 )
 where python >nul 2>&1
 if !errorlevel! equ 0 (
-    python -c "import sys; assert sys.version_info >= (3, 10) and 'WindowsApps' not in sys.executable" >nul 2>&1
+    python -c "import sys, tkinter; assert sys.version_info >= (3, 10) and 'WindowsApps' not in sys.executable" >nul 2>&1
     if !errorlevel! equ 0 (
         set "PY_EXE=python"
         goto :eof
