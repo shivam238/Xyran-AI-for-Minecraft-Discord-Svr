@@ -1,0 +1,9 @@
+.build/
+node_modules/
+.wrangler/
+dist/
+__pycache__/
+*.key
+.env*
+.dev.vars*
+tests/mcserver-for-testing/

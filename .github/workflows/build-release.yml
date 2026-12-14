@@ -1,0 +1,74 @@
+name: Build Release Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release SemVer (e.g. 0.1.0)"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - name: Install & Test Worker
+        working-directory: worker
+        run: |
+          npm ci
+          npm test
+      - name: Build Worker Bundle
+        run: bash release-tools/build-worker.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worker-bundle
+          path: dist/worker.mjs
+
+  linux:
+    needs: worker
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: worker-bundle
+          path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk
+          python3 -m pip install --no-cache-dir pyinstaller==6.11.1 pyyaml==6.0.2 cryptography==44.0.0
+      - name: Build Linux Binaries (requires pre-built JARs in dist or Java step)
+        if: hashFiles('dist/XyranBridge.jar') != '' && hashFiles('dist/XyranSharing.jar') != ''
+        run: bash release-tools/build-linux.sh
+
+  windows:
+    needs: worker
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: worker-bundle
+          path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Build Dependencies
+        run: python -m pip install --no-cache-dir pyinstaller==6.11.1 pyyaml==6.0.2 cryptography==44.0.0
+      - name: Build Windows Setup
+        if: hashFiles('dist/XyranBridge.jar') != '' && hashFiles('dist/XyranSharing.jar') != ''
+        shell: pwsh
+        run: .\release-tools\build-windows.ps1

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xyran Community — Self-Hosted Minecraft AI Teammate</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="brand-badge">XYRAN</span>
+        <span>Xyran Community</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#downloads">Downloads</a>
+        <a href="#versions">Versions</a>
+        <a href="#guide">Install Guide</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#updates">Updates</a>
+        <a href="#faq">FAQ</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" id="top">
+      <div class="pill">Release 0.1.0 • Independent Self-Hosted Edition</div>
+      <h1>Your Own Minecraft SMP AI Teammate</h1>
+      <p>
+        Xyran Community brings natural Hinglish &amp; English SMP chat, DiscordSRV two-way bridging,
+        live Paper telemetry, player-consented Fabric Vision, and durable SQLite memory to your own
+        Cloudflare account—with zero developer hosting or shared credentials.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-cyan" href="#downloads">Download Setup Wizard</a>
+        <a class="btn btn-primary" href="#downloads">Download Client Vision Mod</a>
+        <a class="btn btn-secondary" href="#guide">Installation Guide</a>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>What Xyran Community Preserves</h2>
+      <p class="section-sub">Built from the reference Xyran engine so every server owner runs an isolated deployment.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Natural Hinglish &amp; English Chat</h3>
+          <p>Short, conversational SMP replies with trigger detection (<code>xyran</code> or <code>@ai</code>), cooldowns, and anti-spoof validation.</p>
+        </div>
+        <div class="card">
+          <h3>Multi-Provider AI &amp; Fallback</h3>
+          <p>Preserves Gemini, OpenAI, OpenRouter, and Cloudflare Workers AI routing with daily free-tier neuron budgets and cooldown circuits.</p>
+        </div>
+        <div class="card">
+          <h3>Live Paper Telemetry</h3>
+          <p>Check health, hunger, XP, armor, held items, inventory counts, nearby targets, chests, signs, and 11×11×11 build surveys outside the tick thread.</p>
+        </div>
+        <div class="card">
+          <h3>Scoped Player Vision</h3>
+          <p>Optional Fabric 26.3 mod reads only the Minecraft render target after explicit <code>/xyran vision</code> + <code>!vision yes</code> consent per question.</p>
+        </div>
+        <div class="card">
+          <h3>SQLite Memory &amp; Linking</h3>
+          <p>Per-actor short-term conversation context, 90-day bounded long-term notes, <code>xyran forget</code>, and 6-digit <code>xyran link</code> Discord-to-MC linking.</p>
+        </div>
+        <div class="card">
+          <h3>Offline-Server Discord AI</h3>
+          <p>Keep chatting with Xyran on Discord even when your Minecraft server is offline; live game lookups cleanly report server status.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <h2>Downloads</h2>
+      <p class="section-sub">Static GitHub Releases-compatible artifacts. Verify SHA-256 digests with <code>SHA256SUMS</code> before running.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Windows 10/11 (x64)</h3>
+          <p>Graphical setup wizard for server owners and players. Built cleanly via the reproducible Windows workflow.</p>
+          <p><strong>Artifact:</strong> <code>Xyran-Setup.exe</code> / <code>Xyran-Setup-win64.exe</code></p>
+          <a class="btn btn-primary" href="../dist/Xyran-Setup.exe" download>Download Windows Setup</a>
+        </div>
+        <div class="card">
+          <h3>Linux x64 (Fedora &amp; Desktop)</h3>
+          <p>Standalone Linux executable for server deployment, repair, export, signed updates, and client mod setup.</p>
+          <p><strong>Artifact:</strong> <code>Xyran-Setup-linux-x64</code></p>
+          <a class="btn btn-cyan" href="../dist/Xyran-Setup-linux-x64" download>Download Linux Setup</a>
+        </div>
+        <div class="card">
+          <h3>Player Client Mod (Fabric 26.3)</h3>
+          <p>For players joining a Xyran-enabled server. No Cloudflare account, API keys, or bot tokens needed.</p>
+          <p><strong>Artifact:</strong> <code>XyranSharing.jar</code></p>
+          <a class="btn btn-secondary" href="../dist/XyranSharing.jar" download>Download XyranSharing.jar</a>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 18px;">
+        <h3>Verify Checksums</h3>
+        <div class="code-block" id="sha-cmd">sha256sum -c SHA256SUMS</div>
+        <p style="margin-top: 10px;">
+          Check <a href="../dist/SHA256SUMS">SHA256SUMS</a>. You can uninstall the setup app after deployment—your Cloudflare Worker and Paper server continue running independently.
+        </p>
+      </div>
+    </section>
+
+    <section id="versions">
+      <h2>Supported Versions &amp; Prerequisites</h2>
+      <p class="section-sub">Verified reference targets for release 0.1.0.</p>
+      <table class="compat">
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Supported Version</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Minecraft Server</td>
+            <td>Paper 26.3 (Java 25)</td>
+            <td>Run the server once so <code>libraries/</code> and <code>plugins/</code> exist.</td>
+          </tr>
+          <tr>
+            <td>Discord Relay</td>
+            <td>DiscordSRV 1.30.5</td>
+            <td>Automatically detected or bundled; uses two distinct bots (Relay + AI).</td>
+          </tr>
+          <tr>
+            <td>Cloud Backend</td>
+            <td>Cloudflare Workers + SQLite Durable Objects + Workers AI</td>
+            <td>Deployed directly into the server owner's own Cloudflare account via OAuth.</td>
+          </tr>
+          <tr>
+            <td>Client Vision Mod</td>
+            <td>Fabric Loader &ge; 0.19.0 + Fabric API (Minecraft 26.3)</td>
+            <td>Optional per player. Never captures your desktop.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="guide">
+      <h2>Installation Guide</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>For Server Owners</h3>
+          <ol>
+            <li>Launch <strong>Xyran Setup</strong> and select <strong>Server Deployment</strong> (or <strong>Export Bundle</strong> for remote hosts).</li>
+            <li>Select your Paper 26.3 root folder (or use <strong>Auto-Detect</strong>).</li>
+            <li>Click <strong>Connect Cloudflare</strong> to authorize your own account via browser OAuth.</li>
+            <li>Create two Discord bot applications (AI Bot + Relay Bot) with Message Content Intent enabled, invite them to your server, and validate your Guild &amp; Channel.</li>
+            <li>Optionally enter Gemini, OpenAI, or OpenRouter API keys and test connectivity.</li>
+            <li>Review settings, accept Free Plan disclosures, click <strong>Install &amp; Deploy</strong>, and restart Paper.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>For Players (Vision Mod)</h3>
+          <ol>
+            <li>Ensure your Fabric 26.3 instance has <strong>Fabric API 26.3</strong> installed.</li>
+            <li>Run <strong>Xyran Setup &rarr; Install Fabric Client</strong> (or drop <code>XyranSharing.jar</code> into <code>mods/</code>).</li>
+            <li>Join the Paper server and click topics in <code>/xyran</code> to opt into live telemetry for your session.</li>
+            <li>When you want Xyran to look at your screen for one question, run <code>/xyran vision</code> and type <code>!vision yes</code> within 90 seconds.</li>
+            <li>Type <code>!vision off</code> anytime to cancel.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy, Security &amp; AI Disclosure</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Independent Ownership</h3>
+          <ul>
+            <li>No shared developer Worker, database, bot token, or API key.</li>
+            <li>Bridge and Vision HMAC keys are generated uniquely per installation and stored only on your Paper server and Worker secrets.</li>
+            <li>All deployment keys and secrets stay strictly local with owner-only permissions.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Player Consent &amp; Safety</h3>
+          <ul>
+            <li>All live Paper topics default to <strong>OFF</strong> on login until enabled with <code>/xyran</code>.</li>
+            <li>Screenshots are never uploaded automatically and never capture outside the Minecraft render target.</li>
+            <li>AI responses are generated by your configured model providers (Gemini, OpenAI, OpenRouter, Workers AI).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="updates">
+      <h2>Official Updates &amp; Release Notes (0.1.0)</h2>
+      <div class="card">
+        <h3>Release 0.1.0 — Community Distribution</h3>
+        <p>
+          Updates use static Ed25519-signed manifests (<code>manifest.json</code> + <code>manifest.json.sig</code>) compatible with GitHub Releases.
+          Upgrades back up existing artifacts first, verify SHA-256 digests, preserve your installation ID, credentials, DiscordSRV customizations, and SQLite player memories, and support rollback on error.
+        </p>
+        <ul>
+          <li>Preserved all 117 Worker chat suite behaviors + workerd SQLite DO runtime checks.</li>
+          <li>Added persistent Vision grant replay protection across Durable Object restarts.</li>
+          <li>Added auto-detection, provider key probing, Discord intent/guild checks, settings customization, and rollback/uninstall flows.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2>Frequently Asked Questions</h2>
+      <details class="faq-item">
+        <summary>Do I need to keep the Xyran Setup app open after installing?</summary>
+        <p>No. After installation completes, you can close or even uninstall Xyran Setup. Your Cloudflare Worker and Paper bridge run completely independently.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Why are two Discord bots required?</summary>
+        <p>DiscordSRV uses the Relay Bot to mirror Minecraft chat into Discord, while Xyran's Cloudflare Worker connects as the AI Bot to read triggers and post replies—avoiding loops and duplicate replies.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can I run Xyran on the Cloudflare Free Plan?</summary>
+        <p>Yes, within Cloudflare's daily Free Plan limits (100k Worker req/day, 13k Durable Object GB-s/day, 10k Workers AI neurons/day). One always-on Gateway DO uses roughly 85% of the daily DO duration allocation, so dedicated usage monitoring is recommended.</p>
+      </details>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>Troubleshooting</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Bridge Says "Offline" in <code>/xyran</code></h3>
+          <p>Verify <code>plugins/XyranBridge/origin</code> matches your <code>https://xyran-&lt;id&gt;.&lt;sub&gt;.workers.dev</code> URL, check <code>bridge.key</code> matches <code>PAPER_KEY</code>, and restart Paper.</p>
+        </div>
+        <div class="card">
+          <h3>Discord Bot Does Not Respond to Chat</h3>
+          <p>Confirm <strong>Message Content Intent</strong> is enabled for both bots in the Discord Developer Portal, and verify <code>DiscordChatChannelBlockBots: false</code> in <code>plugins/DiscordSRV/config.yml</code>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Xyran Community Edition &bull; Independent Self-Hosted Distribution &bull; See <a href="../SECURITY.md">SECURITY.md</a> and <a href="../docs/LICENSES_AND_NOTICES.md">Licenses &amp; Notices</a>.
+    </div>
+  </footer>
+</body>
+</html>

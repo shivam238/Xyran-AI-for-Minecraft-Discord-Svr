@@ -1,0 +1,15 @@
+{
+  "ACTIVE": "false",
+  "GENERATION": "1",
+  "TRIGGER": "xyran",
+  "MODEL": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+  "OUTPUT": 128,
+  "CONTEXT": 3000,
+  "DAYS": 7,
+  "DAILY": 200,
+  "BUDGET": 7800,
+  "AI_PROVIDERS": "gemini,openai,openrouter",
+  "GEMINI_MODEL": "gemini-2.5-flash",
+  "OPENAI_MODEL": "gpt-4o-mini",
+  "OPENROUTER_MODEL": "openrouter/free"
+}

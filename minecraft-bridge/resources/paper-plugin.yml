@@ -1,0 +1,8 @@
+name: XyranBridge
+main: ai.xyran.Bridge
+version: 2.2.0
+api-version: '26.3'
+description: Read-only Xyran spectator & live queries for Paper
+permissions:
+  xyran.use:
+    default: true
