@@ -26,6 +26,7 @@ from installer.icons import VectorIcon, build_app_icon_png
 from installer.screens_flows import (
     _refresh_progress_checklist,
     render_complete_screen,
+    render_edit_settings_screen,
     render_manage_screen,
     render_player_compat_step,
     render_player_consent_step,
@@ -94,6 +95,7 @@ class SetupWizardApp:
         self.existing_install_info: Optional[Dict[str, Any]] = None
         self.existing_secrets: set[str] = set()
         self._pending_repair_after_connect = False
+        self._preserve_edits_on_repair_connect = False
         self._auto_inspected_manage_path = ""
         self.last_client_result: Optional[Dict[str, str]] = None
         self.last_install_result: Optional[Dict[str, str]] = None
@@ -150,6 +152,7 @@ class SetupWizardApp:
         # Player & Manage states
         self.player_consent_var = tk.BooleanVar(value=False)
         self.manage_tab_var = tk.StringVar(value="overview")
+        self.edit_tab_var = tk.StringVar(value="ai")
         self.update_release_dir_var = tk.StringVar(value="")
         self.update_pubkey_var = tk.StringVar(value="")
         self.update_channel_var = tk.StringVar(value="stable")
@@ -326,11 +329,19 @@ class SetupWizardApp:
                 ("complete", "Complete"),
             ]
         elif mode in ("repair", "update", "uninstall") and getattr(self, "_in_manage_hub", False):
-            self.steps = [
-                ("manage", "Manage"),
-                ("progress", "Applying"),
-                ("complete", "Complete"),
-            ]
+            if mode == "repair":
+                self.steps = [
+                    ("manage", "Manage"),
+                    ("edit_settings", "Edit Settings"),
+                    ("progress", "Applying"),
+                    ("complete", "Complete"),
+                ]
+            else:
+                self.steps = [
+                    ("manage", "Manage"),
+                    ("progress", "Applying"),
+                    ("complete", "Complete"),
+                ]
         else:
             # 6-step Server / Export / Repair wizard + dedicated Progress & Complete views
             self.steps = [
@@ -384,6 +395,7 @@ class SetupWizardApp:
             "player_compat": render_player_compat_step,
             "player_consent": render_player_consent_step,
             "manage": render_manage_screen,
+            "edit_settings": render_edit_settings_screen,
         }
         renderer = renderers.get(step_key, render_welcome_step)
         renderer(self, stage)
@@ -409,9 +421,9 @@ class SetupWizardApp:
         mode = self.mode_var.get()
         total = self._step_indicator_count()
 
-        if step_key == "manage":
+        if step_key in ("manage", "edit_settings"):
             self.stepper.pack_forget()
-            self.step_caption_var.set("Manage Installation")
+            self.step_caption_var.set("Manage Installation" if step_key == "manage" else "Edit Settings")
         else:
             if not self.stepper.winfo_ismapped():
                 self.stepper.pack(pady=(14, 4))
@@ -445,6 +457,22 @@ class SetupWizardApp:
         if step_key == "manage":
             self.back_btn.configure(text="Welcome", command=self._finish_to_welcome, state="normal")
             self.back_btn.pack(side="left")
+            return
+
+        if step_key == "edit_settings":
+            self.back_btn.configure(
+                text="Back",
+                command=lambda: self._show_step_key("manage"),
+                state="normal" if not self.is_busy else "disabled",
+            )
+            self.back_btn.pack(side="left")
+            self.next_btn.configure(
+                text="Save & Apply Changes",
+                right_arrow=False,
+                command=self._apply_edited_settings,
+                state="normal" if (not self.is_busy and self._validate_edit_settings() is None) else "disabled",
+            )
+            self.next_btn.pack(side="right")
             return
 
         if step_key == "progress":
@@ -784,6 +812,7 @@ class SetupWizardApp:
     def _open_manage_mode(self) -> None:
         self._in_manage_hub = True
         self._pending_repair_after_connect = False
+        self._preserve_edits_on_repair_connect = False
         self._auto_inspected_manage_path = ""
         self.mode_var.set("repair")
         self._rebuild_steps()
@@ -809,6 +838,83 @@ class SetupWizardApp:
         self._rebuild_steps()
         self._show_step(1)  # Go straight to folder step prefilled
 
+    def _show_step_key(self, key: str) -> None:
+        for idx, (skey, _lbl) in enumerate(self.steps):
+            if skey == key:
+                self._show_step(idx)
+                return
+
+    def _set_edit_tab(self, tab: str) -> None:
+        self.edit_tab_var.set(tab)
+        self._show_step(self.current_step_index)
+
+    def _validate_edit_settings(self) -> Optional[str]:
+        t1 = self.token_var.get().strip()
+        t2 = self.relay_token_var.get().strip()
+        if not self._can_preserve_bot1_token():
+            err1 = validate_discord_token(t1, "Xyran AI Bot Token")
+            if err1:
+                return err1
+        err2 = validate_discord_token(t2, "Minecraft Relay Bot Token")
+        if err2:
+            return err2
+        if t1 and t1 == t2:
+            return "Please use two different Discord bot tokens."
+        for val, label in (
+            (self.owner_var.get(), "Your Discord User ID"),
+            (self.guild_var.get(), "Discord Server ID"),
+            (self.channel_var.get(), "Minecraft Chat Channel ID"),
+        ):
+            id_err = validate_snowflake(val, label)
+            if id_err:
+                return id_err
+        if self.ai_plan_var.get() == "custom":
+            for val, label in (
+                (self.gemini_var.get(), "Gemini API Key"),
+                (self.openai_var.get(), "OpenAI API Key"),
+                (self.openrouter_var.get(), "OpenRouter API Key"),
+            ):
+                err = validate_optional_api_key(val, label)
+                if err:
+                    return err
+        return None
+
+    def _launch_edit_settings(self) -> None:
+        folder = self.folder_var.get().strip()
+        if not folder or not Path(folder).is_dir() or not (Path(folder) / ".xyran/receipt.json").is_file():
+            self._show_validation("Select an installed Xyran server folder first.")
+            return
+        if self.existing_install_info is None and controller is not None:
+            try:
+                self._apply_existing_install_info(controller.load_existing_install_config(folder, check_network=False))
+            except Exception:
+                pass
+        self._clear_validation()
+        self._in_manage_hub = True
+        self.mode_var.set("repair")
+        self._rebuild_steps()
+        self._show_step_key("edit_settings")
+
+    def _apply_edited_settings(self) -> None:
+        if self.is_busy or controller is None:
+            return
+        err = self._validate_edit_settings()
+        if err:
+            self._show_validation(err)
+            return
+        self._clear_validation()
+        if not self.accounts or not self._selected_account_id():
+            self._pending_repair_after_connect = True
+            self._preserve_edits_on_repair_connect = True
+            self._start_cloudflare_connect()
+            return
+        self._preserve_edits_on_repair_connect = False
+        self._in_manage_hub = True
+        self.mode_var.set("repair")
+        self._rebuild_steps()
+        self._show_step_key("progress")
+        self._start_execution()
+
     def _start_quick_repair(self) -> None:
         if self.is_busy or controller is None:
             return
@@ -820,6 +926,7 @@ class SetupWizardApp:
             self._show_validation("No .xyran/receipt.json found in this folder to repair.")
             return
         self._clear_validation()
+        self._preserve_edits_on_repair_connect = False
         if not self.accounts or not self._selected_account_id():
             self._pending_repair_after_connect = True
             self._start_cloudflare_connect()
@@ -1372,7 +1479,7 @@ class SetupWizardApp:
             return
         self.mode_var.set("update")
         self._rebuild_steps()
-        self._show_step(1)  # progress
+        self._show_step_key("progress")
         self._start_execution()
 
     def _start_manage_uninstall(self) -> None:
@@ -1391,7 +1498,7 @@ class SetupWizardApp:
             return
         self.mode_var.set("uninstall")
         self._rebuild_steps()
-        self._show_step(1)  # progress
+        self._show_step_key("progress")
         self._start_execution()
 
     def _safe_call(self, fn: Callable[[], Any], ok_kind: str, err_kind: str) -> None:
@@ -1626,11 +1733,20 @@ class SetupWizardApp:
             self.accounts = accts
             self.cf_prereq_result = prereq
             want_repair = bool(getattr(self, "_pending_repair_after_connect", False))
+            preserve_edits = bool(getattr(self, "_preserve_edits_on_repair_connect", False))
             self._pending_repair_after_connect = False
+            self._preserve_edits_on_repair_connect = False
             if accts:
                 first_id, first_name = accts[0]
                 self.account_display_var.set(f"{first_name} ({first_id})")
                 self.cf_status_var.set(f"Connected: {first_name}")
+                if want_repair and preserve_edits:
+                    self._in_manage_hub = True
+                    self.mode_var.set("repair")
+                    self._rebuild_steps()
+                    self._show_step_key("progress")
+                    self._start_execution()
+                    return
                 if want_repair and controller is not None:
                     folder = self.folder_var.get().strip()
                     if folder and Path(folder).is_dir():
@@ -1644,7 +1760,7 @@ class SetupWizardApp:
                             daemon=True,
                         ).start()
                         return
-                if step_key == "cloudflare":
+                if step_key in ("cloudflare", "edit_settings"):
                     self._show_step(self.current_step_index)
                 elif step_key == "manage":
                     self._auto_inspected_manage_path = ""
@@ -1652,7 +1768,7 @@ class SetupWizardApp:
             else:
                 self.account_display_var.set("")
                 self.cf_status_var.set("No eligible Cloudflare account found")
-                if step_key in ("cloudflare", "manage"):
+                if step_key in ("cloudflare", "manage", "edit_settings"):
                     self._show_step(self.current_step_index)
                 self._show_validation(
                     "No eligible Cloudflare account was found in this session. Sign in with a separate Cloudflare account (protected personal accounts are skipped)."
@@ -1667,11 +1783,11 @@ class SetupWizardApp:
                     self._in_manage_hub = True
                     self.mode_var.set("repair")
                     self._rebuild_steps()
-                    self._show_step(1)  # progress
+                    self._show_step_key("progress")
                     self._start_execution()
                     return
                 missing = ", ".join(payload.get("missing") or [])
-                self._launch_repair_wizard()
+                self._launch_edit_settings()
                 if missing:
                     self._show_validation(
                         f"Existing settings loaded — only missing items ({missing}) need to be filled.",
@@ -1688,6 +1804,7 @@ class SetupWizardApp:
             self.is_busy = False
             self.active_task_kind = None
             self._pending_repair_after_connect = False
+            self._preserve_edits_on_repair_connect = False
             if getattr(self, "_cf_connect_cancelled", False):
                 self._cf_connect_cancelled = False
                 return
@@ -1763,7 +1880,7 @@ class SetupWizardApp:
         elif kind == "probe_ok":
             self.is_busy = False
             self.provider_probe_result = payload
-            if step_key == "ai_plan":
+            if step_key in ("ai_plan", "edit_settings"):
                 self._show_step(self.current_step_index)
 
         elif kind == "probe_err":

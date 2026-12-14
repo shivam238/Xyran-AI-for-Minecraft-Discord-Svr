@@ -787,146 +787,151 @@ def render_ai_plan_step(app: Any, parent: tk.Frame) -> None:
     if plan == "custom":
         custom_card = RoundedCard(body, bg=COLORS["bg"], border=COLORS["border"], radius=10, padx=14, pady=10)
         custom_card.pack(fill="x", pady=(0, 6))
-        ci = custom_card.inner
-
-        # Provider selector tabs (only real backend-supported providers: Gemini, OpenAI, OpenRouter)
-        tab_row = tk.Frame(ci, bg=COLORS["bg"])
-        tab_row.pack(fill="x", pady=(0, 8))
-        active_prov = app.active_provider_tab.get()
-        prov_specs = (
-            ("gemini", "Gemini", GEMINI_PRICING_URL),
-            ("openai", "OpenAI", OPENAI_PRICING_URL),
-            ("openrouter", "OpenRouter", OPENROUTER_PRICING_URL),
-        )
-        label_map = {k: l for k, l, _u in prov_specs}
-        for pkey, plabel, _purl in prov_specs:
-            is_sel = pkey == active_prov
-            has_key = bool(getattr(app, f"{pkey}_var").get().strip())
-            suffix = " ✓" if has_key else ""
-            btn = tk.Label(
-                tab_row,
-                text=f"{plabel}{suffix}",
-                bg=COLORS["bg_selected"] if is_sel else COLORS["bg_secondary"],
-                fg=COLORS["accent"] if is_sel else COLORS["text_secondary"],
-                font=("DejaVu Sans", 9, "bold"),
-                padx=12,
-                pady=5,
-                cursor="hand2",
-            )
-            btn.pack(side="left", padx=(0, 6))
-            btn.bind("<Button-1>", lambda _e, k=pkey: app._set_provider_tab(k))
-
-        pricing_map = {k: u for k, _l, u in prov_specs}
-        RoundedButton(
-            tab_row,
-            text="Pricing ↗",
-            command=lambda: app._open_url(pricing_map[active_prov]),
-            variant="ghost",
-            height=26,
-            radius=6,
-            font=("DejaVu Sans", 8, "bold"),
-        ).pack(side="right")
-
-        key_var = getattr(app, f"{active_prov}_var")
-        model_var = getattr(app, f"{active_prov}_model_var")
-        active_label = label_map[active_prov]
-
-        row_inputs = tk.Frame(ci, bg=COLORS["bg"])
-        row_inputs.pack(fill="x", pady=(0, 8))
-        row_inputs.columnconfigure(0, weight=1)
-        row_inputs.columnconfigure(1, weight=0, minsize=190)
-
-        left_k = tk.Frame(row_inputs, bg=COLORS["bg"])
-        left_k.grid(row=0, column=0, sticky="ew", padx=(0, 10))
-        secret_env_name = f"{active_prov.upper()}_API_KEY"
-        has_saved_ai_key = (
-            app.mode_var.get() == "repair"
-            and secret_env_name in getattr(app, "existing_secrets", set())
-        )
-        tk.Label(
-            left_k,
-            text=(
-                f"{active_label} API Key (saved on Cloudflare — leave blank to keep)"
-                if has_saved_ai_key
-                else f"{active_label} API Key (paid per your provider plan)"
-            ),
-            bg=COLORS["bg"],
-            fg=COLORS["success"] if has_saved_ai_key else COLORS["text"],
-            font=("DejaVu Sans", 8, "bold"),
-        ).pack(anchor="w", pady=(0, 2))
-        RoundedTextField(
-            left_k,
-            key_var,
-            placeholder="Leave blank to keep existing key..." if has_saved_ai_key else "",
-            secret=True,
-            height=36,
-        ).pack(fill="x")
-
-        right_m = tk.Frame(row_inputs, bg=COLORS["bg"])
-        right_m.grid(row=0, column=1, sticky="ew")
-        tk.Label(
-            right_m, text="Model",
-            bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold"),
-        ).pack(anchor="w", pady=(0, 2))
-        RoundedTextField(right_m, model_var, height=36).pack(fill="x")
-
-        probe_row = tk.Frame(ci, bg=COLORS["bg"])
-        probe_row.pack(fill="x", pady=(0, 2))
-        app.probe_btn = RoundedButton(
-            probe_row,
-            text="Test API Connection",
-            command=app._start_probe_providers,
-            variant="secondary",
-            height=32,
-            radius=7,
-            font=("DejaVu Sans", 9, "bold"),
-        )
-        app.probe_btn.pack(side="left", pady=1)
-
-        if app.provider_probe_result:
-            parts = []
-            for p_name, info in app.provider_probe_result.items():
-                if info.get("status") != "unconfigured":
-                    parts.append(f"{p_name}: {info.get('status')}")
-            summary = " | ".join(parts) if parts else "No keys tested yet."
-            tk.Label(
-                probe_row, text=summary, bg=COLORS["bg"],
-                fg=COLORS["success"] if ": verified" in summary else COLORS["text_secondary"],
-                font=("DejaVu Sans", 8, "bold"),
-            ).pack(side="left", padx=(10, 0))
+        render_custom_provider_controls(app, custom_card.inner)
 
     adv = CollapsibleSection(body, "Advanced AI fallback & chat behavior", initially_open=False)
     adv.pack(fill="x", pady=(0, 4))
     _populate_advanced_ai_controls(app, adv.body)
 
 
-def _populate_advanced_ai_controls(app: Any, host: tk.Frame) -> None:
-    row1 = tk.Frame(host, bg=COLORS["bg_secondary"])
+def render_custom_provider_controls(app: Any, ci: tk.Frame) -> None:
+    """Shared custom API provider tabs, key/model fields, and connection probe."""
+    tab_row = tk.Frame(ci, bg=COLORS["bg"])
+    tab_row.pack(fill="x", pady=(0, 8))
+    active_prov = app.active_provider_tab.get()
+    prov_specs = (
+        ("gemini", "Gemini", GEMINI_PRICING_URL),
+        ("openai", "OpenAI", OPENAI_PRICING_URL),
+        ("openrouter", "OpenRouter", OPENROUTER_PRICING_URL),
+    )
+    label_map = {k: l for k, l, _u in prov_specs}
+    for pkey, plabel, _purl in prov_specs:
+        is_sel = pkey == active_prov
+        has_key = bool(getattr(app, f"{pkey}_var").get().strip()) or (
+            app.mode_var.get() == "repair"
+            and f"{pkey.upper()}_API_KEY" in getattr(app, "existing_secrets", set())
+        )
+        suffix = " ✓" if has_key else ""
+        btn = tk.Label(
+            tab_row,
+            text=f"{plabel}{suffix}",
+            bg=COLORS["bg_selected"] if is_sel else COLORS["bg_secondary"],
+            fg=COLORS["accent"] if is_sel else COLORS["text_secondary"],
+            font=("DejaVu Sans", 9, "bold"),
+            padx=12,
+            pady=5,
+            cursor="hand2",
+        )
+        btn.pack(side="left", padx=(0, 6))
+        btn.bind("<Button-1>", lambda _e, k=pkey: app._set_provider_tab(k))
+
+    pricing_map = {k: u for k, _l, u in prov_specs}
+    RoundedButton(
+        tab_row,
+        text="Pricing ↗",
+        command=lambda: app._open_url(pricing_map[active_prov]),
+        variant="ghost",
+        height=26,
+        radius=6,
+        font=("DejaVu Sans", 8, "bold"),
+    ).pack(side="right")
+
+    key_var = getattr(app, f"{active_prov}_var")
+    model_var = getattr(app, f"{active_prov}_model_var")
+    active_label = label_map[active_prov]
+
+    row_inputs = tk.Frame(ci, bg=COLORS["bg"])
+    row_inputs.pack(fill="x", pady=(0, 8))
+    row_inputs.columnconfigure(0, weight=1)
+    row_inputs.columnconfigure(1, weight=0, minsize=190)
+
+    left_k = tk.Frame(row_inputs, bg=COLORS["bg"])
+    left_k.grid(row=0, column=0, sticky="ew", padx=(0, 10))
+    secret_env_name = f"{active_prov.upper()}_API_KEY"
+    has_saved_ai_key = (
+        app.mode_var.get() == "repair"
+        and secret_env_name in getattr(app, "existing_secrets", set())
+    )
+    tk.Label(
+        left_k,
+        text=(
+            f"{active_label} API Key (saved on Cloudflare — leave blank to keep)"
+            if has_saved_ai_key
+            else f"{active_label} API Key (paid per your provider plan)"
+        ),
+        bg=COLORS["bg"],
+        fg=COLORS["success"] if has_saved_ai_key else COLORS["text"],
+        font=("DejaVu Sans", 8, "bold"),
+    ).pack(anchor="w", pady=(0, 2))
+    RoundedTextField(
+        left_k,
+        key_var,
+        placeholder="Leave blank to keep existing key..." if has_saved_ai_key else "",
+        secret=True,
+        height=36,
+    ).pack(fill="x")
+
+    right_m = tk.Frame(row_inputs, bg=COLORS["bg"])
+    right_m.grid(row=0, column=1, sticky="ew")
+    tk.Label(
+        right_m, text="Model",
+        bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold"),
+    ).pack(anchor="w", pady=(0, 2))
+    RoundedTextField(right_m, model_var, height=36).pack(fill="x")
+
+    probe_row = tk.Frame(ci, bg=COLORS["bg"])
+    probe_row.pack(fill="x", pady=(0, 2))
+    app.probe_btn = RoundedButton(
+        probe_row,
+        text="Test API Connection",
+        command=app._start_probe_providers,
+        variant="secondary",
+        height=32,
+        radius=7,
+        font=("DejaVu Sans", 9, "bold"),
+    )
+    app.probe_btn.pack(side="left", pady=1)
+
+    if app.provider_probe_result:
+        parts = []
+        for p_name, info in app.provider_probe_result.items():
+            if info.get("status") != "unconfigured":
+                parts.append(f"{p_name}: {info.get('status')}")
+        summary = " | ".join(parts) if parts else "No keys tested yet."
+        tk.Label(
+            probe_row, text=summary, bg=COLORS["bg"],
+            fg=COLORS["success"] if ": verified" in summary else COLORS["text_secondary"],
+            font=("DejaVu Sans", 8, "bold"),
+        ).pack(side="left", padx=(10, 0))
+
+
+def _populate_advanced_ai_controls(app: Any, host: tk.Frame, bg: str = COLORS["bg_secondary"]) -> None:
+    row1 = tk.Frame(host, bg=bg)
     row1.pack(fill="x", pady=(0, 6))
-    tk.Label(row1, text="Trigger:", bg=COLORS["bg_secondary"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(side="left")
+    tk.Label(row1, text="Trigger:", bg=bg, fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(side="left")
     ttk.Combobox(row1, textvariable=app.trigger_var, values=["xyran", "ai"], state="readonly", width=8).pack(side="left", padx=(6, 14))
-    tk.Label(row1, text="Language:", bg=COLORS["bg_secondary"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(side="left")
+    tk.Label(row1, text="Language:", bg=bg, fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(side="left")
     ttk.Combobox(row1, textvariable=app.language_mode_var, values=["auto", "hinglish", "english"], state="readonly", width=10).pack(side="left", padx=(6, 14))
     ttk.Checkbutton(row1, text="Enable Player Vision", variable=app.vision_enabled_var).pack(side="left")
 
-    row2 = tk.Frame(host, bg=COLORS["bg_secondary"])
+    row2 = tk.Frame(host, bg=bg)
     row2.pack(fill="x", pady=(0, 6))
-    tk.Label(row2, text="Fallback Model:", bg=COLORS["bg_secondary"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(side="left")
+    tk.Label(row2, text="Fallback Model:", bg=bg, fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(side="left")
     models = list(controller.SUPPORTED_MODELS) if controller else ["@cf/meta/llama-3.1-8b-instruct-fp8-fast"]
     ttk.Combobox(row2, textvariable=app.model_var, values=models, state="readonly", width=40).pack(side="left", padx=(6, 8), fill="x", expand=True)
 
-    row3 = tk.Frame(host, bg=COLORS["bg_secondary"])
+    row3 = tk.Frame(host, bg=bg)
     row3.pack(fill="x")
-    tk.Label(row3, text="Fallback order:", bg=COLORS["bg_secondary"], fg=COLORS["text"], font=("DejaVu Sans", 8)).pack(side="left")
+    tk.Label(row3, text="Fallback order:", bg=bg, fg=COLORS["text"], font=("DejaVu Sans", 8)).pack(side="left")
     ttk.Entry(row3, textvariable=app.ai_providers_var, width=22).pack(side="left", padx=(6, 12))
-    tk.Label(row3, text="Daily cap:", bg=COLORS["bg_secondary"], fg=COLORS["text"], font=("DejaVu Sans", 8)).pack(side="left")
+    tk.Label(row3, text="Daily cap:", bg=bg, fg=COLORS["text"], font=("DejaVu Sans", 8)).pack(side="left")
     ttk.Entry(row3, textvariable=app.daily_var, width=5).pack(side="left", padx=(4, 10))
-    tk.Label(row3, text="Neurons:", bg=COLORS["bg_secondary"], fg=COLORS["text"], font=("DejaVu Sans", 8)).pack(side="left")
+    tk.Label(row3, text="Neurons:", bg=bg, fg=COLORS["text"], font=("DejaVu Sans", 8)).pack(side="left")
     ttk.Entry(row3, textvariable=app.budget_var, width=6).pack(side="left", padx=(4, 8))
     RoundedButton(
         row3, text="Defaults", command=app._reset_recommended_settings,
         variant="secondary", width=70, height=26, radius=6, font=("DejaVu Sans", 8),
-        bg_parent=COLORS["bg_secondary"],
+        bg_parent=bg,
     ).pack(side="right")
 
 

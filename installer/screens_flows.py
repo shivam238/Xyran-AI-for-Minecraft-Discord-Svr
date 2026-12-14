@@ -17,7 +17,12 @@ from installer.components import (
     SummaryRowCard,
 )
 from installer.icons import HeaderIconBadge, VectorIcon
-from installer.screens_server import _short_path, render_step_header
+from installer.screens_server import (
+    _populate_advanced_ai_controls,
+    _short_path,
+    render_custom_provider_controls,
+    render_step_header,
+)
 from installer.theme import COLORS
 
 
@@ -536,7 +541,7 @@ def render_manage_screen(app: Any, parent: tk.Frame) -> None:
         RoundedButton(
             btn_row,
             text="Edit Settings...",
-            command=app._launch_repair_wizard,
+            command=app._launch_edit_settings,
             variant="secondary",
             height=34,
             radius=8,
@@ -605,3 +610,147 @@ def render_manage_screen(app: Any, parent: tk.Frame) -> None:
         RoundedButton(
             pi, text="Uninstall Xyran...", command=app._start_manage_uninstall, variant="danger", height=36, radius=9
         ).pack(anchor="w")
+
+
+def render_edit_settings_screen(app: Any, parent: tk.Frame) -> None:
+    """Direct single-page settings editor so users change only what they want without redoing the wizard."""
+    folder_name = Path(app.folder_var.get().strip()).name or "Server"
+    render_step_header(
+        parent,
+        icon_name="wrench",
+        title="Edit Settings",
+        subtitle=f"Only change what you want for '{folder_name}'. Everything else stays untouched.",
+    )
+
+    body = tk.Frame(parent, bg=COLORS["bg"], width=610)
+    body.pack()
+
+    etab = app.edit_tab_var.get()
+    tabs_row = tk.Frame(body, bg=COLORS["bg"])
+    tabs_row.pack(fill="x", pady=(0, 10))
+    for k, label in (
+        ("ai", "AI Plan & Keys"),
+        ("behavior", "AI Behavior"),
+        ("discord", "Discord"),
+        ("cloudflare", "Cloudflare"),
+    ):
+        sel = k == etab
+        pill = tk.Label(
+            tabs_row,
+            text=label,
+            bg=COLORS["bg_selected"] if sel else COLORS["bg_secondary"],
+            fg=COLORS["accent"] if sel else COLORS["text_secondary"],
+            font=("DejaVu Sans", 9, "bold"),
+            padx=14,
+            pady=6,
+            cursor="hand2",
+        )
+        pill.pack(side="left", padx=(0, 8))
+        pill.bind("<Button-1>", lambda _e, t=k: app._set_edit_tab(t))
+
+    card = RoundedCard(body, bg=COLORS["bg"], border=COLORS["border"], radius=10, padx=16, pady=12)
+    card.pack(fill="x")
+    ci = card.inner
+
+    if etab == "ai":
+        plan = app.ai_plan_var.get()
+        toggle_row = tk.Frame(ci, bg=COLORS["bg"])
+        toggle_row.pack(fill="x", pady=(0, 10))
+        tk.Label(toggle_row, text="Plan:", bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 9, "bold")).pack(side="left", padx=(0, 10))
+        for p_key, p_lbl in (("free", "Free Plan (Workers AI)"), ("custom", "Custom API (Gemini / OpenAI / OpenRouter)")):
+            sel_p = plan == p_key
+            p_btn = tk.Label(
+                toggle_row,
+                text=p_lbl,
+                bg=COLORS["bg_selected"] if sel_p else COLORS["bg_secondary"],
+                fg=COLORS["accent"] if sel_p else COLORS["text_secondary"],
+                font=("DejaVu Sans", 8, "bold"),
+                padx=12,
+                pady=5,
+                cursor="hand2",
+            )
+            p_btn.pack(side="left", padx=(0, 8))
+            p_btn.bind("<Button-1>", lambda _e, k=p_key: app._set_ai_plan(k))
+        if plan == "custom":
+            render_custom_provider_controls(app, ci)
+        else:
+            InfoBanner(
+                ci,
+                "Uses built-in Cloudflare Workers AI free tier. No external API keys required.",
+                tone="info",
+            ).pack(fill="x")
+
+    elif etab == "behavior":
+        top = tk.Frame(ci, bg=COLORS["bg"])
+        top.pack(fill="x", pady=(0, 8))
+        top.columnconfigure(0, weight=1)
+        top.columnconfigure(1, weight=1)
+
+        c1 = tk.Frame(top, bg=COLORS["bg"])
+        c1.grid(row=0, column=0, sticky="ew", padx=(0, 8))
+        tk.Label(c1, text="AI Display Name", bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(anchor="w", pady=(0, 2))
+        RoundedTextField(c1, app.display_name_var, height=34).pack(fill="x")
+
+        c2 = tk.Frame(top, bg=COLORS["bg"])
+        c2.grid(row=0, column=1, sticky="ew", padx=(8, 0))
+        tk.Label(c2, text="Personality Note (optional)", bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(anchor="w", pady=(0, 2))
+        RoundedTextField(c2, app.personality_note_var, placeholder="e.g. Friendly survival helper", height=34).pack(fill="x")
+
+        _populate_advanced_ai_controls(app, ci, bg=COLORS["bg"])
+
+    elif etab == "discord":
+        preserve_bot1 = bool(getattr(app, "_can_preserve_bot1_token", lambda: False)())
+        tk.Label(
+            ci,
+            text="Bot 1 Token (Xyran AI — saved on Cloudflare, leave blank to keep)" if preserve_bot1 else "Bot 1 Token (Xyran AI)",
+            bg=COLORS["bg"],
+            fg=COLORS["success"] if preserve_bot1 else COLORS["text"],
+            font=("DejaVu Sans", 8, "bold"),
+            anchor="w",
+        ).pack(fill="x", pady=(0, 2))
+        RoundedTextField(
+            ci,
+            app.token_var,
+            left_icon="key",
+            placeholder="Leave blank to keep existing Bot 1 token..." if preserve_bot1 else "Paste Bot 1 token...",
+            secret=True,
+            height=33,
+        ).pack(fill="x", pady=(0, 6))
+
+        tk.Label(ci, text="Bot 2 Token (Minecraft Relay — pre-filled)", bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold"), anchor="w").pack(fill="x", pady=(0, 2))
+        RoundedTextField(ci, app.relay_token_var, left_icon="key", secret=True, height=33).pack(fill="x", pady=(0, 8))
+
+        ids = tk.Frame(ci, bg=COLORS["bg"])
+        ids.pack(fill="x")
+        for idx, (lbl, var) in enumerate((
+            ("Discord Server ID", app.guild_var),
+            ("Chat Channel ID", app.channel_var),
+            ("Owner User ID", app.owner_var),
+        )):
+            col = tk.Frame(ids, bg=COLORS["bg"])
+            col.pack(side="left", fill="x", expand=True, padx=(0 if idx == 0 else 6, 6 if idx < 2 else 0))
+            tk.Label(col, text=lbl, bg=COLORS["bg"], fg=COLORS["text"], font=("DejaVu Sans", 8, "bold")).pack(anchor="w", pady=(0, 2))
+            RoundedTextField(col, var, height=34).pack(fill="x")
+
+    else:  # cloudflare
+        cf_ok = bool(app.accounts and app._selected_account_id())
+        saved_acct = ""
+        if isinstance(app.existing_install_info, dict):
+            saved_acct = str((app.existing_install_info.get("values") or {}).get("account") or "")
+        msg = (
+            f"Connected: {app.account_display_var.get()}"
+            if cf_ok
+            else f"Saved Cloudflare Account ID: {saved_acct or 'Unknown'} (will sign in once when you click Save & Apply)"
+        )
+        InfoBanner(ci, msg, tone="success" if cf_ok else "info").pack(fill="x", pady=(0, 10))
+        app.cf_connect_btn = RoundedButton(
+            ci,
+            text="Switch Account / Re-Sign In" if cf_ok else "Sign in with Cloudflare Now",
+            command=app._start_cloudflare_connect,
+            variant="secondary" if cf_ok else "primary",
+            left_icon="cloud",
+            height=34,
+            radius=8,
+            font=("DejaVu Sans", 9, "bold"),
+        )
+        app.cf_connect_btn.pack(anchor="w")

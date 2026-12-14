@@ -341,6 +341,19 @@ class InstallerUiTests(unittest.TestCase):
                     exec_mock.assert_called_once()
                     self.assertEqual(wiz.steps[wiz.current_step_index][0], "progress")
                 wiz._open_manage_mode()
+                wiz._launch_edit_settings()
+                self.assertEqual(wiz.steps[wiz.current_step_index][0], "edit_settings")
+                for etab in ("ai", "behavior", "discord", "cloudflare"):
+                    wiz._set_edit_tab(etab)
+                    root.update_idletasks()
+                wiz.display_name_var.set("XyranCustom")
+                with mock.patch.object(wiz, "_start_execution") as exec_mock:
+                    wiz._apply_edited_settings()
+                    exec_mock.assert_called_once()
+                    self.assertEqual(wiz.steps[wiz.current_step_index][0], "progress")
+                    self.assertEqual(wiz.display_name_var.get(), "XyranCustom")
+
+                wiz._open_manage_mode()
                 for mtab in ("overview", "update", "config", "uninstall"):
                     wiz._set_manage_tab(mtab)
                     root.update_idletasks()
