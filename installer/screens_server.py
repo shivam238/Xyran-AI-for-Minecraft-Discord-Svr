@@ -439,16 +439,16 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
         )
         for idx, (bot_title, bot_desc) in enumerate(bots):
             row = tk.Frame(ci, bg=COLORS["bg"])
-            row.pack(fill="x", pady=(0 if idx == 0 else 5, 5 if idx == 0 else 0))
+            row.pack(fill="x", pady=(0 if idx == 0 else 3, 3 if idx == 0 else 0))
             HeaderIconBadge(
                 row,
                 icon_name="bot",
                 icon_color=COLORS["discord"],
                 tile_bg=COLORS["discord_bg"],
                 tile_border="#E0E3FC",
-                size=34,
-                icon_size=18,
-                radius=9.0,
+                size=32,
+                icon_size=16,
+                radius=8.0,
             ).pack(side="left")
             meta = tk.Frame(row, bg=COLORS["bg"])
             meta.pack(side="left", fill="x", expand=True, padx=(10, 10))
@@ -474,53 +474,45 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
                 command=lambda: app._open_url(DISCORD_PORTAL_URL),
                 variant="soft",
                 left_icon="external",
-                height=30,
-                radius=8,
-                font=("DejaVu Sans", 9, "bold"),
+                height=28,
+                radius=7,
+                font=("DejaVu Sans", 8, "bold"),
             ).pack(side="right")
             if idx == 0:
                 tk.Frame(ci, bg="#EEF0F4", height=1).pack(fill="x")
 
-        intent_issue = getattr(app, "_discord_intent_issue", lambda: None)()
-        if intent_issue is not None:
-            warn_box = tk.Frame(ci, bg="#FEF2F2", highlightbackground="#FECACA", highlightthickness=1, padx=10, pady=8)
-            warn_box.pack(fill="x", pady=(6, 7))
-            warn_top = tk.Frame(warn_box, bg="#FEF2F2")
-            warn_top.pack(fill="x")
-            tk.Label(
-                warn_top,
-                text=f"{intent_issue[0]}: 'Message Content Intent' is OFF",
-                bg="#FEF2F2",
-                fg=COLORS["danger"],
-                font=("DejaVu Sans", 9, "bold"),
-                anchor="w",
-            ).pack(side="left", fill="x", expand=True)
-            RoundedButton(
-                warn_top,
-                text="Open Bot Intents ↗",
-                command=lambda u=intent_issue[1]: app._open_url(u),
-                variant="danger",
-                height=26,
-                radius=6,
-                font=("DejaVu Sans", 8, "bold"),
-            ).pack(side="right")
+        guide_txt = (
+            "1. Click Open Developer Portal → New Application (top right) → name it 'Xyran AI'.\n"
+            "2. Click Bot (left menu) → Reset Token → copy & paste into Bot 1 below.\n"
+            "3. On Bot page, scroll down → turn ON 'Message Content Intent' → Save Changes.\n"
+            "4. Repeat for a 2nd app ('Minecraft Relay') → paste in Bot 2 → Test Bots."
+        )
+        InfoBanner(ci, text=guide_txt, tone="warning").pack(fill="x", pady=(5, 4))
+
+        intent_issues = getattr(app, "_discord_intent_issues", lambda: [])()
+        if intent_issues:
+            warn_box = tk.Frame(ci, bg="#FEF2F2", highlightbackground="#FECACA", highlightthickness=1, padx=8, pady=5)
+            warn_box.pack(fill="x", pady=(0, 5))
+            names = " & ".join(lbl.split(" (", 1)[0] for lbl, _u in intent_issues)
             tk.Label(
                 warn_box,
-                text="Bot tab → Privileged Gateway Intents → turn ON 'Message Content Intent' → click Save Changes, then click Test Bots below.",
+                text=f"{names}: 'Message Content Intent' is OFF — turn ON + Save Changes!",
                 bg="#FEF2F2",
-                fg=COLORS["text"],
-                font=("DejaVu Sans", 8),
-                wraplength=540,
-                justify="left",
+                fg=COLORS["danger"],
+                font=("DejaVu Sans", 8, "bold"),
                 anchor="w",
-            ).pack(fill="x", pady=(4, 0))
-        else:
-            guide_txt = (
-                "1. Open Developer Portal → New App ('Xyran AI') → Bot → Reset Token → paste in Bot 1.\n"
-                "2. IMPORTANT: On the Bot tab, scroll to Privileged Gateway Intents → turn ON 'Message Content Intent' → Save Changes.\n"
-                "3. Repeat steps 1–2 for a 2nd app ('Minecraft Relay' → Bot 2), then click Test Bots & Auto-Setup."
-            )
-            InfoBanner(ci, text=guide_txt, tone="warning").pack(fill="x", pady=(6, 6))
+            ).pack(side="left", fill="x", expand=True)
+            for lbl, url in reversed(intent_issues):
+                short = lbl.split(" (", 1)[0]
+                RoundedButton(
+                    warn_box,
+                    text=f"Fix {short} ↗",
+                    command=lambda u=url: app._open_url(u),
+                    variant="danger",
+                    height=24,
+                    radius=6,
+                    font=("DejaVu Sans", 8, "bold"),
+                ).pack(side="right", padx=(4, 0))
 
         preserve_bot1 = bool(getattr(app, "_can_preserve_bot1_token", lambda: False)())
         bot1_title = (
@@ -542,8 +534,8 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
             left_icon="key",
             placeholder="Leave blank to keep existing Bot 1 token..." if preserve_bot1 else "Paste Bot 1 token here...",
             secret=True,
-            height=33,
-        ).pack(fill="x", pady=(0, 5))
+            height=31,
+        ).pack(fill="x", pady=(0, 4))
 
         tk.Label(
             ci,
@@ -559,8 +551,8 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
             left_icon="key",
             placeholder="Paste Bot 2 token here...",
             secret=True,
-            height=33,
-        ).pack(fill="x", pady=(0, 7))
+            height=31,
+        ).pack(fill="x", pady=(0, 6))
 
         app.discord_inspect_btn = RoundedButton(
             ci,
@@ -569,7 +561,7 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
             variant="primary",
             left_icon="discord",
             width=550,
-            height=36,
+            height=34,
             radius=9,
             font=("DejaVu Sans", 10, "bold"),
         )
@@ -580,7 +572,7 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
         guide2 = CollapsibleSection(ci, "How to copy Server & Channel IDs", initially_open=guide2_open)
         guide2.pack(fill="x", pady=(0, 8))
         guide2_txt = (
-            "1. Open Discord → Settings → Advanced → turn ON Developer Mode.\n"
+            "1. Open Discord → Settings (gear icon, bottom-left) → Advanced → turn ON Developer Mode.\n"
             "2. Right-click your server icon → Copy Server ID; right-click your chat channel → Copy Channel ID."
         )
         tk.Label(
@@ -600,29 +592,37 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
             guilds = info.get("shared_guilds", [])
             channels = info.get("channels", [])
             status_txt = f"Bots verified: @{ai_bot.get('username', 'AI')} & @{rel_bot.get('username', 'Relay')}"
-            intent_issue = getattr(app, "_discord_intent_issue", lambda: None)()
-            if intent_issue is not None:
+            intent_issues = getattr(app, "_discord_intent_issues", lambda: [])()
+            srv_issue = getattr(app, "_discord_server_issue", lambda: None)()
+            tone = "success"
+            if intent_issues:
+                names = " & ".join(lbl for lbl, _u in intent_issues)
                 status_txt = (
-                    f"{intent_issue[0]}: 'Message Content Intent' is OFF! Turn it ON under Bot → "
-                    "Privileged Gateway Intents → Save Changes, then re-test."
+                    f"{names}: 'Message Content Intent' is OFF! Bot tab → Privileged Gateway Intents → "
+                    "turn ON 'Message Content Intent' → Save Changes, then re-test."
                 )
+                tone = "danger"
+            elif srv_issue:
+                status_txt = srv_issue
+                tone = "warning" if not guilds else "danger"
             elif info.get("suggested_channel_id") and info.get("suggested_guild_id"):
                 status_txt += " — Server & channel auto-filled!"
-            InfoBanner(ci, status_txt, tone="danger" if intent_issue is not None else "success").pack(
+            InfoBanner(ci, status_txt, tone=tone).pack(
                 fill="x", pady=(0, 6)
             )
-            if intent_issue is not None:
+            if intent_issues:
                 fix_row = tk.Frame(ci, bg=COLORS["bg"])
                 fix_row.pack(fill="x", pady=(0, 6))
-                RoundedButton(
-                    fix_row,
-                    text=f"Enable Intent for {intent_issue[0]} ↗",
-                    command=lambda u=intent_issue[1]: app._open_url(u),
-                    variant="danger",
-                    height=28,
-                    radius=7,
-                    font=("DejaVu Sans", 8, "bold"),
-                ).pack(side="left")
+                for lbl, url in intent_issues:
+                    RoundedButton(
+                        fix_row,
+                        text=f"Fix {lbl.split(' (', 1)[0]} Intent ↗",
+                        command=lambda u=url: app._open_url(u),
+                        variant="danger",
+                        height=28,
+                        radius=7,
+                        font=("DejaVu Sans", 8, "bold"),
+                    ).pack(side="left", padx=(0, 6))
 
             if not guilds:
                 inv_row = tk.Frame(ci, bg=COLORS["bg"])
@@ -694,8 +694,8 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
         guide3 = CollapsibleSection(ci, "How to copy your Discord User ID", initially_open=guide3_open)
         guide3.pack(fill="x", pady=(0, 8))
         guide3_txt = (
-            "1. Open Discord → Settings → Advanced → turn ON Developer Mode.\n"
-            "2. Right-click your own username or avatar → Copy User ID, then paste below."
+            "1. Open Discord → Settings (gear icon, bottom-left) → Advanced → turn ON Developer Mode.\n"
+            "2. Click your profile picture (bottom-left) or right-click your name → Copy User ID, then paste below."
         )
         tk.Label(
             guide3.body,

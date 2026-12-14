@@ -131,7 +131,10 @@ def validate_discord_token(value: str, label: str) -> Optional[str]:
         return f"{label} cannot contain spaces or line breaks."
     parts = cleaned.split(".")
     if len(parts) != 3 or any(len(p) < 4 for p in parts) or len(cleaned) < 24:
-        return f"{label} does not match Discord's bot token format."
+        return (
+            f"{label} looks invalid. In Discord Developer Portal → Bot → click Reset Token "
+            "and copy the token (not Client Secret)."
+        )
     return None
 
 

@@ -165,19 +165,30 @@ class InstallerUiTests(unittest.TestCase):
                 wiz._handle_queue_event("discord_err", "401 Unauthorized")
                 self.assertIn("401", wiz.validation_banner_var.get())
 
-                # Message Content Intent OFF blocks auto-advance & disables Continue with clear fix message
+                # Message Content Intent OFF (either/both bots) blocks auto-advance & disables Continue
                 wiz._set_discord_substep(0)
                 wiz._advance_discord_after_inspect = True
                 wiz._handle_queue_event("discord_ok", {
                     "ai_bot": {"id": "444444444444444444", "username": "XyranBot", "message_content_intent": False},
-                    "relay_bot": {"id": "555555555555555555", "username": "RelayBot", "message_content_intent": True},
+                    "relay_bot": {"id": "555555555555555555", "username": "RelayBot", "message_content_intent": False},
                     "shared_guilds": [],
                     "channels": [],
                 })
                 root.update_idletasks()
                 self.assertEqual(wiz.discord_substep, 0)
                 self.assertEqual(wiz.next_btn.cget("state"), "disabled")
+                self.assertEqual(len(wiz._discord_intent_issues()), 2)
                 self.assertIn("Message Content Intent", wiz.validation_banner_var.get())
+
+                # Intents ON but bots not invited to shared server keeps Continue disabled
+                wiz._handle_queue_event("discord_ok", {
+                    "ai_bot": {"id": "444444444444444444", "username": "XyranBot", "message_content_intent": True},
+                    "relay_bot": {"id": "555555555555555555", "username": "RelayBot", "message_content_intent": True},
+                    "shared_guilds": [],
+                    "channels": [],
+                })
+                self.assertIsNotNone(wiz._discord_server_issue())
+                self.assertEqual(wiz.next_btn.cget("state"), "disabled")
 
                 # Auto-fill Guild, Channel, and Owner IDs from discord_ok suggestions when blank
                 wiz.guild_var.set("")
