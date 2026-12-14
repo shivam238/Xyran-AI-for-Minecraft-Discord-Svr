@@ -53,7 +53,12 @@ rm -rf "$WORK" "$STAGE"
 
 (
   cd "$ROOT/dist"
-  sha256sum XyranBridge.jar XyranSharing.jar worker.mjs Xyran-Setup-linux-x64 > SHA256SUMS
+  : > SHA256SUMS
+  for art in XyranBridge.jar XyranSharing.jar worker.mjs Xyran-Setup-linux-x64 Xyran-Setup-Windows.zip; do
+    if [ -f "$art" ]; then
+      sha256sum "$art" >> SHA256SUMS
+    fi
+  done
   sha256sum -c SHA256SUMS
 )
 
