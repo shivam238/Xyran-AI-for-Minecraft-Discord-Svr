@@ -379,14 +379,18 @@ def inspect_discord_setup(
     return {
         "ai_bot": {
             "id": ai_id,
+            "app_id": ai_app["app_id"] or ai_id,
             "username": ai_user.get("username", ""),
             "message_content_intent": ai_app["message_content_intent"],
+            "bot_settings_url": f"https://discord.com/developers/applications/{ai_app['app_id'] or ai_id}/bot",
             "invite_url": build_discord_invite_url(ai_app["app_id"] or ai_id, effective_gid),
         },
         "relay_bot": {
             "id": relay_id,
+            "app_id": relay_app["app_id"] or relay_id,
             "username": relay_user.get("username", ""),
             "message_content_intent": relay_app["message_content_intent"],
+            "bot_settings_url": f"https://discord.com/developers/applications/{relay_app['app_id'] or relay_id}/bot",
             "invite_url": build_discord_invite_url(relay_app["app_id"] or relay_id, effective_gid),
         },
         "ai_guilds": [{"id": gid, "name": name} for gid, name in ai_guilds.items()],

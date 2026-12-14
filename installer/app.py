@@ -191,6 +191,8 @@ class SetupWizardApp:
             self.player_consent_var,
         ):
             var.trace_add("write", lambda *_a: self._on_live_field_change())
+        self.token_var.trace_add("write", lambda *_a: setattr(self, "discord_inspect_result", None))
+        self.relay_token_var.trace_add("write", lambda *_a: setattr(self, "discord_inspect_result", None))
         self.folder_var.trace_add("write", lambda *_a: self._on_folder_text_changed())
 
     def _build_shell(self) -> None:
@@ -566,6 +568,18 @@ class SetupWizardApp:
             )
         )
 
+    def _discord_intent_issue(self) -> Optional[Tuple[str, str]]:
+        info = self.discord_inspect_result
+        if not isinstance(info, dict):
+            return None
+        for key, label in (("ai_bot", "Bot 1 (Xyran AI)"), ("relay_bot", "Bot 2 (Minecraft Relay)")):
+            bot = info.get(key)
+            if isinstance(bot, dict) and bot.get("message_content_intent") is False:
+                bot_id = str(bot.get("app_id") or bot.get("id") or "").strip()
+                url = str(bot.get("bot_settings_url") or (f"https://discord.com/developers/applications/{bot_id}/bot" if bot_id else DISCORD_PORTAL_URL))
+                return label, url
+        return None
+
     def _is_current_step_ready(self) -> bool:
         step_key, _ = self.steps[self.current_step_index]
         mode = self.mode_var.get()
@@ -583,6 +597,7 @@ class SetupWizardApp:
                 t1_ok
                 and validate_discord_token(self.relay_token_var.get(), "Relay Bot") is None
                 and not same_tokens
+                and self._discord_intent_issue() is None
                 and validate_snowflake(self.owner_var.get(), "Owner") is None
                 and validate_snowflake(self.guild_var.get(), "Guild") is None
                 and validate_snowflake(self.channel_var.get(), "Channel") is None
@@ -632,6 +647,12 @@ class SetupWizardApp:
                 return err2
             if t1 and t1 == t2:
                 return "Please use two different Discord bot tokens."
+            intent_issue = self._discord_intent_issue()
+            if intent_issue is not None:
+                return (
+                    f"{intent_issue[0]}: 'Message Content Intent' is OFF. Open Bot → Privileged Gateway Intents → "
+                    "turn ON 'Message Content Intent' → Save Changes, then click Test Bots again."
+                )
             for val, label in (
                 (self.owner_var.get(), "Your Discord User ID"),
                 (self.guild_var.get(), "Discord Server ID"),
@@ -1692,11 +1713,17 @@ class SetupWizardApp:
                             break
                 if sug_oid and not self.owner_var.get().strip():
                     self.owner_var.set(sug_oid)
-            if self._advance_discord_after_inspect and self.discord_substep == 0:
+            intent_issue = self._discord_intent_issue()
+            if self._advance_discord_after_inspect and self.discord_substep == 0 and intent_issue is None:
                 self.discord_substep = 1
             self._advance_discord_after_inspect = False
             if step_key == "discord":
                 self._show_step(self.current_step_index)
+                if intent_issue is not None:
+                    self._show_validation(
+                        f"{intent_issue[0]}: 'Message Content Intent' is OFF! Open Bot → Privileged Gateway Intents → "
+                        "turn ON 'Message Content Intent' → click Save Changes, then re-test."
+                    )
 
         elif kind == "discord_err":
             self.is_busy = False

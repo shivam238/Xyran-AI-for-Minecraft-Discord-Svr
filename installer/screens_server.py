@@ -482,11 +482,33 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
                 tk.Frame(ci, bg="#EEF0F4", height=1).pack(fill="x")
 
         guide_txt = (
-            "1. Developer Portal → New App ('Xyran AI') → Bot → Reset Token → paste in Bot 1.\n"
-            "2. Turn ON Message Content Intent → Save Changes. Repeat for 'Minecraft Relay' (Bot 2).\n"
-            "3. Click Test Bots & Auto-Setup below to verify both bots and get Invite links."
+            "1. Open Developer Portal → New App ('Xyran AI') → Bot → Reset Token → paste in Bot 1.\n"
+            "2. IMPORTANT: On the Bot tab, scroll to Privileged Gateway Intents → turn ON 'Message Content Intent' → Save Changes.\n"
+            "3. Repeat steps 1–2 for a 2nd app ('Minecraft Relay' → Bot 2), then click Test Bots & Auto-Setup."
         )
-        InfoBanner(ci, text=guide_txt, tone="info").pack(fill="x", pady=(7, 7))
+        InfoBanner(ci, text=guide_txt, tone="warning").pack(fill="x", pady=(6, 6))
+
+        intent_issue = getattr(app, "_discord_intent_issue", lambda: None)()
+        if intent_issue is not None:
+            warn_row = tk.Frame(ci, bg="#FEF2F2", padx=10, pady=6)
+            warn_row.pack(fill="x", pady=(0, 6))
+            tk.Label(
+                warn_row,
+                text=f"{intent_issue[0]} needs 'Message Content Intent' ON + Save Changes.",
+                bg="#FEF2F2",
+                fg=COLORS["danger"],
+                font=("DejaVu Sans", 8, "bold"),
+                anchor="w",
+            ).pack(side="left", fill="x", expand=True)
+            RoundedButton(
+                warn_row,
+                text="Open Bot Intents ↗",
+                command=lambda u=intent_issue[1]: app._open_url(u),
+                variant="danger",
+                height=26,
+                radius=6,
+                font=("DejaVu Sans", 8, "bold"),
+            ).pack(side="right")
 
         preserve_bot1 = bool(getattr(app, "_can_preserve_bot1_token", lambda: False)())
         bot1_title = (
@@ -566,13 +588,29 @@ def render_discord_step(app: Any, parent: tk.Frame) -> None:
             guilds = info.get("shared_guilds", [])
             channels = info.get("channels", [])
             status_txt = f"Bots verified: @{ai_bot.get('username', 'AI')} & @{rel_bot.get('username', 'Relay')}"
-            if ai_bot.get("message_content_intent") is False:
-                status_txt += " — enable Message Content Intent in Discord Portal!"
+            intent_issue = getattr(app, "_discord_intent_issue", lambda: None)()
+            if intent_issue is not None:
+                status_txt = (
+                    f"{intent_issue[0]}: 'Message Content Intent' is OFF! Turn it ON under Bot → "
+                    "Privileged Gateway Intents → Save Changes, then re-test."
+                )
             elif info.get("suggested_channel_id") and info.get("suggested_guild_id"):
                 status_txt += " — Server & channel auto-filled!"
-            InfoBanner(ci, status_txt, tone="success" if ai_bot.get("message_content_intent") is not False else "warning").pack(
-                fill="x", pady=(0, 8)
+            InfoBanner(ci, status_txt, tone="danger" if intent_issue is not None else "success").pack(
+                fill="x", pady=(0, 6)
             )
+            if intent_issue is not None:
+                fix_row = tk.Frame(ci, bg=COLORS["bg"])
+                fix_row.pack(fill="x", pady=(0, 6))
+                RoundedButton(
+                    fix_row,
+                    text=f"Enable Intent for {intent_issue[0]} ↗",
+                    command=lambda u=intent_issue[1]: app._open_url(u),
+                    variant="danger",
+                    height=28,
+                    radius=7,
+                    font=("DejaVu Sans", 8, "bold"),
+                ).pack(side="left")
 
             if not guilds:
                 inv_row = tk.Frame(ci, bg=COLORS["bg"])
