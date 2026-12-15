@@ -1,8 +1,0 @@
-name: XyranBridge
-main: ai.xyran.Bridge
-version: 2.3.0
-api-version: '26.3'
-description: Xyran AI (Minecraft Community Edition) spectator & live queries for Paper
-permissions:
-  xyran.use:
-    default: true
