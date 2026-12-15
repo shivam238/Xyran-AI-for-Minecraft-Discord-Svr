@@ -1,0 +1,30 @@
+{
+  "channel": "stable",
+  "compatible_minecraft": [
+    "1.20.1"
+  ],
+  "digests": {
+    "XyranBridge-1.20.1.jar": "47a24e5b79ab855b035bf2ce742b4e7b9664068f64e8ed91859d5203bd5d58ae",
+    "XyranBridge-1.21.1.jar": "2f1e3a32c681f873e394a1ffc6769476c88da80c721c451ed61fdfcc65dc8f2c",
+    "XyranBridge-1.21.11.jar": "04bfc051607395148ceb77ac8f094075d2aa78246f51abd7940903799aa83efb",
+    "XyranBridge-1.21.4.jar": "d7e302869b467bb458135cd1ef8ca42916e65c7879d9f708b763f3332ffc1cf1",
+    "XyranBridge-1.21.8.jar": "2c39364a8f6fea3e3acd150134a084c9c3440bbf3e758b17cee7868a9b08fe04",
+    "XyranBridge-26.1.2.jar": "47d703648767649efcff80dd520e02957cf8e53d6ca9d3e9bea5dca22a511502",
+    "XyranBridge-26.2.jar": "9e732fe71359795d8b01a541729dbc0edec1f6ca966fc62e1c2b119ce79b340d",
+    "XyranBridge-26.3.jar": "fc4259321a3f5a9fb8960a021ca5d8a1b33cd329c2a2c81b168d0b91abe4e92f",
+    "XyranBridge.jar": "fc4259321a3f5a9fb8960a021ca5d8a1b33cd329c2a2c81b168d0b91abe4e92f",
+    "XyranSharing-1.20.1.jar": "79952d37023c594dce0782abd9124e1c5a55cbf7ee9517706f98ec1b50c34b4e",
+    "XyranSharing-1.21.1.jar": "bd7c9c9587129f519711a7991d78820deaad2f2aefcd1f3f63540a5d523d24cc",
+    "XyranSharing-1.21.11.jar": "412bfca79c41be62cfb5547cf52dc3e62af5a3e526fc9aa4b9e93c9450b9ebaa",
+    "XyranSharing-1.21.4.jar": "f94db894bef358d85d70e361a5cb851f682c87e753807b9ffc1d2d0eef2c25a9",
+    "XyranSharing-1.21.8.jar": "ce37b15988d1bc49b0d4ba1dadc160405793e725dbebdfee489e0972e0bf8dd9",
+    "XyranSharing-26.1.2.jar": "c38e439b2174602ea564ead6015e0d28dad03fd3c37552fd76f7bf8ba56f51ce",
+    "XyranSharing-26.2.jar": "4343fdf01883ef09a8ddc0216c4e49e0bdf8333a8a65494b4a7863e6c3ee6318",
+    "XyranSharing-26.3.jar": "2f061859707ef28fcfa22c5b8f4e54aa51d5c9a63289f0f890aed79a3784c803",
+    "XyranSharing.jar": "2f061859707ef28fcfa22c5b8f4e54aa51d5c9a63289f0f890aed79a3784c803",
+    "worker.mjs": "6b1ed705c25d4f7a7d4115a0d96c6589e5c5d6ace26901cfadfaf5aaaf683c24"
+  },
+  "notes": "Xyran AI Community Edition v0.2.0",
+  "protocol": 1,
+  "version": "0.2.0"
+}
