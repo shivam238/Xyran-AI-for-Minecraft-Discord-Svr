@@ -142,6 +142,8 @@ jobs:
           python3 release-tools/sync-website-catalog.py
           (cd dist && rm -f SHA256SUMS && sha256sum *.jar worker.mjs > SHA256SUMS)
           python3 release-tools/verify-artifacts
+          mkdir -p "${HOME}/.local/share/xyran/runtime"
+          GH_TOKEN="${{ github.token }}" gh release download v1.30.5 -R DiscordSRV/DiscordSRV -p DiscordSRV-Build-1.30.5.jar -O "${HOME}/.local/share/xyran/runtime/DiscordSRV-Build-1.30.5.jar"
           pytest -q tests/
       - uses: oven-sh/setup-bun@v2
       - name: Verify Website Catalog & Tests
