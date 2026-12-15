@@ -143,12 +143,13 @@ jobs:
           (cd dist && rm -f SHA256SUMS && sha256sum *.jar worker.mjs > SHA256SUMS)
           python3 release-tools/verify-artifacts
           pytest -q tests/
+      - uses: oven-sh/setup-bun@v2
       - name: Verify Website Catalog & Tests
         working-directory: website
         run: |
-          npm install --no-audit --no-fund
-          npm test
-          npm run build
+          bun install --frozen-lockfile
+          bun run test
+          bun run build
       - uses: actions/upload-artifact@v4
         with:
           name: staged-dist
