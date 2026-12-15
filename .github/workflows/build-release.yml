@@ -112,7 +112,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: website/package-lock.json
+          cache-dependency-path: worker/package-lock.json
       - name: Stage Canonical JARs and Verify Catalog + Tests
         run: |
           cp dist/XyranBridge-26.3.jar dist/XyranBridge.jar
@@ -146,7 +146,7 @@ jobs:
       - name: Verify Website Catalog & Tests
         working-directory: website
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm test
           npm run build
       - uses: actions/upload-artifact@v4
