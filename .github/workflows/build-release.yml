@@ -109,6 +109,27 @@ jobs:
           cp dist/XyranBridge-26.3.jar dist/XyranBridge.jar
           cp dist/XyranSharing-26.3.jar dist/XyranSharing.jar
           python3 -m pip install --no-cache-dir pyyaml==6.0.2 cryptography==44.0.0 pytest
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          cat_path = Path("compatibility/versions.json")
+          data = json.loads(cat_path.read_text("utf-8"))
+          dist = Path("dist")
+          def sha(p: Path) -> str:
+              return hashlib.sha256(p.read_bytes()).hexdigest()
+          for ver, entry in (data.get("versions") or {}).items():
+              for role, comp_key in (("server", f"bridge:{ver}"), ("client", f"sharing:{ver}")):
+                  fname = (entry.get(role) or {}).get("artifact_filename")
+                  if fname and (dist / fname).is_file():
+                      h = sha(dist / fname)
+                      sz = (dist / fname).stat().st_size
+                      entry[role]["sha256"] = h
+                      if comp_key in (data.get("artifacts") or {}):
+                          data["artifacts"][comp_key]["sha256"] = h
+                          data["artifacts"][comp_key]["size"] = sz
+          cat_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          PY
+          python3 release-tools/sync-website-catalog.py
           (cd dist && rm -f SHA256SUMS && sha256sum *.jar worker.mjs > SHA256SUMS)
           python3 release-tools/verify-artifacts
           pytest -q tests/
