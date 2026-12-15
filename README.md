@@ -1,6 +1,8 @@
-# Xyran-AI for Minecraft-Discord-Svr
+# Xyran AI — Minecraft Community Edition
 
-Self-hosted AI companion setup & bridge for **Minecraft Paper 26.3**, **Fabric 26.3** (optional Player Vision), **Discord** (two-bot DiscordSRV architecture), and **Cloudflare Workers + Durable Objects**.
+Self-hosted AI companion setup & bridge for **Minecraft Paper 26.3**, **Fabric 26.3** (optional Player Vision), **Discord** (two-bot DiscordSRV architecture), and **Cloudflare Workers + Durable Objects** (`Xyran-AI-for-Minecraft-Discord-Svr`).
+
+**Official Website:** https://xyran-ai-minecraft.web.app
 
 > Each server owner runs and owns their own Cloudflare Worker, Durable Object SQLite memory, Discord bots, and optional external AI provider keys.
 
@@ -15,6 +17,7 @@ Self-hosted AI companion setup & bridge for **Minecraft Paper 26.3**, **Fabric 2
 | **Fabric Vision Mod** | [`minecraft-client/`](minecraft-client/) | Optional Fabric `26.3` client mod (`XyranSharing.jar`) for user-consented screenshot vision (`!vision yes`) |
 | **Signed Updater** | [`updater/`](updater/) | Offline Ed25519 signed release verification, staged updates, and automatic rollback |
 | **Release & Build Tools** | [`release-tools/`](release-tools/) | Reproducible Linux/Windows PyInstaller builders, Java JAR builder, and secret/identifier scanner |
+| **Official Website** | [`website/`](website/) | React + TanStack Start website deployed to Firebase Hosting (`https://xyran-ai-minecraft.web.app`) |
 
 ## Quick Start
 
@@ -47,6 +50,17 @@ python3 release-tools/scan-release.py
 ```
 
 For Windows x64 builds, see [RELEASE_GUIDE.md](RELEASE_GUIDE.md), [`release-tools/build-windows.ps1`](release-tools/build-windows.ps1), and [`.github/workflows/build-release.yml`](.github/workflows/build-release.yml).
+
+## Website Development & Firebase Hosting Deploy
+
+```sh
+cd website
+npm install
+npm run dev              # Local development server
+npx tsc --noEmit && npm run lint && npm test
+npm run build:firebase   # Prerender /, /download, /guide, /privacy + sitemap.xml
+npm run deploy:firebase  # Deploy to Firebase project xyran-ai-minecraft
+```
 
 ## Project Docs
 - [Progress & Architecture](PROGRESS.md)

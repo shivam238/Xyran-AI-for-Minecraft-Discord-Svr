@@ -58,7 +58,7 @@ SCAN_DIRS = (
     "worker/tests",
 )
 
-SKIP_PARTS = {".git", "node_modules", "__pycache__", ".build", ".gradle", ".wrangler", "mcserver-for-testing"}
+SKIP_PARTS = {".git", "node_modules", "__pycache__", ".build", ".gradle", ".wrangler", ".output", ".firebase", ".tanstack", ".nitro", "mcserver-for-testing"}
 
 
 def sha256_text(text: str) -> str:
@@ -173,7 +173,7 @@ def scan_repository(root: Path) -> List[str]:
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Scan Xyran Community sources and dist artifacts.")
+    parser = argparse.ArgumentParser(description="Scan Xyran AI — Minecraft Community Edition sources and dist artifacts.")
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root to scan")
     args = parser.parse_args(argv)
     findings = scan_repository(args.root.resolve())

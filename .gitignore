@@ -1,6 +1,10 @@
 .build/
 node_modules/
 .wrangler/
+.firebase/
+.output/
+.tanstack/
+.nitro/
 dist/
 __pycache__/
 *.key
