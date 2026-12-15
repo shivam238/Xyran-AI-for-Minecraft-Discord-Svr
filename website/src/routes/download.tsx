@@ -1,12 +1,18 @@
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { Download, ExternalLink, Monitor, ShieldCheck, Smartphone, Terminal } from "lucide-react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CopyCommand } from "../components/copy-command";
-import { detectPlatform, formatBytes, pageMeta, product, type Release } from "../data/product";
+import {
+  detectPlatform,
+  formatBytes,
+  pageMeta,
+  product,
+  resolveDownload,
+  type Release,
+} from "../data/product";
 
 const releaseQuery = queryOptions({
   queryKey: ["github-release"],
@@ -28,7 +34,6 @@ const releaseQuery = queryOptions({
 
 export const Route = createFileRoute("/download")({
   validateSearch: z.object({ platform: z.string().optional() }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(releaseQuery),
   head: () =>
     pageMeta(
       "Download Xyran AI",
@@ -39,117 +44,107 @@ export const Route = createFileRoute("/download")({
 });
 
 function DownloadPage() {
-  const { data: release } = useSuspenseQuery(releaseQuery);
   const { platform } = Route.useSearch();
   const navigate = Route.useNavigate();
+  // Static hosting serves identical HTML for all operating systems and query strings.
   const hydrated = useHydrated();
-
-  useEffect(() => {
-    if (!platform) {
-      const detected = detectPlatform(navigator.userAgent);
-      if (detected !== "Other") {
-        navigate({ search: { platform: detected }, replace: true });
-      }
-    }
-  }, [platform, navigate]);
-
-  const chosen = platform === "Linux" ? "Linux" : "Windows";
-  const detectedMobile =
-    hydrated && typeof navigator !== "undefined" && detectPlatform(navigator.userAgent) === "Other";
+  const { data, isPending } = useQuery({ ...releaseQuery, enabled: hydrated });
+  const release = data ?? null;
+  const detected = hydrated ? detectPlatform(navigator.userAgent) : "Other";
+  const preferred = platform === "Linux" || platform === "Windows" ? platform : detected;
+  const chosen = hydrated && preferred === "Linux" ? "Linux" : "Windows";
+  const otherPlatform = hydrated && detected === "Other";
 
   const serverFiles: ReadonlyArray<readonly [string, string]> =
     chosen === "Linux"
       ? [
-          ["Linux Executable (GLIBC 2.38+)", "Xyran-Setup-linux-x64"],
-          ["Linux Portable TAR.GZ Package", "Xyran-Setup-Linux.tar.gz"],
+          ["Linux setup wizard", "Xyran-Setup-linux-x64"],
+          ["Linux portable archive", "Xyran-Setup-Linux.tar.gz"],
         ]
       : [
-          ["Windows Installer (Recommended)", "Xyran-Setup.exe"],
-          ["Windows Portable Executable", "Xyran-Setup-win64.exe"],
-          ["Windows ZIP Package (No SmartScreen EXE)", "Xyran-Setup-Windows.zip"],
+          ["Windows installer", "Xyran-Setup.exe"],
+          ["Windows portable executable", "Xyran-Setup-win64.exe"],
+          ["Windows ZIP package", "Xyran-Setup-Windows.zip"],
         ];
 
-  const renderDownloadRow = (label: string, file: string) => {
-    const asset = release?.assets.find((a) => a.name === file);
-    const href = asset?.browser_download_url ?? `${product.repo}/releases/latest/download/${file}`;
-    const missingFromRelease = Boolean(release && !asset);
-
+  const renderDownloadRow = (label: string, file: string, recommended = false) => {
+    const target = resolveDownload(release, file);
+    const direct = target.kind === "direct";
     return (
-      <div className="asset-row" key={file}>
+      <div className={recommended ? "asset-row recommended" : "asset-row"} key={file}>
         <div>
+          {recommended && <span className="eyebrow">RECOMMENDED</span>}
           <h3>{label}</h3>
           <small>
             {file}
-            {asset ? ` · ${formatBytes(asset.size)}` : ""}
+            {direct && ` · ${formatBytes(target.size)}`}
           </small>
-          {asset?.digest && <small>SHA-256 digest present in GitHub release metadata</small>}
+          {target.kind === "missing" && <small>Not included in this release.</small>}
         </div>
-        {missingFromRelease ? (
+        {direct ? (
           <a
-            href={`${product.repo}/releases/latest`}
-            className="button secondary"
-            target="_blank"
-            rel="noreferrer"
+            className={recommended ? "button primary" : "button secondary"}
+            href={target.href}
+            aria-label={`Download ${label}`}
           >
-            View release <ExternalLink size={13} />
+            <Download size={15} /> {recommended ? `Download for ${chosen}` : "Download"}
           </a>
         ) : (
-          <a className="button primary" href={href}>
-            <Download size={13} />
-            Download
+          <a href={target.href} className="button secondary" target="_blank" rel="noreferrer">
+            View release <ExternalLink size={13} />
           </a>
         )}
       </div>
     );
   };
+  const checksum = resolveDownload(release, "SHA256SUMS");
 
   return (
     <main id="main" className="container content-page">
       <div className="page-hero">
         <span className="eyebrow">MINECRAFT COMMUNITY EDITION</span>
         <h1>
-          Good adventures start
-          <br />
-          <span>with a download.</span>
+          Download <span>Xyran AI</span>
         </h1>
         <p>
-          Everything comes straight from the official GitHub Releases page. Choose your operating
-          system below to get the desktop setup wizard or optional player mod.
+          Hosting a server? Start with the wizard. Joining one? You can chat without installing
+          anything.
         </p>
       </div>
 
-      <div className="info-banner">
-        {release ? (
+      <div className="info-banner" role="status">
+        {isPending ? (
+          <>Checking GitHub for the latest release…</>
+        ) : release ? (
           <>
-            Latest verified release: <strong>{release.tag_name}</strong> · Published{" "}
+            Latest GitHub release: <strong>{release.tag_name}</strong> · Published{" "}
             {new Date(release.published_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}
           </>
         ) : (
           <>
-            Live GitHub API release metadata is currently unavailable. Links point directly to the
-            latest GitHub Release page so you can verify files before installing.
+            We couldn’t load the file list. Open the latest GitHub release and choose the filename
+            shown below.
           </>
         )}
       </div>
 
-      {detectedMobile && (
+      {otherPlatform && (
         <div className="info-banner">
           <Smartphone size={16} style={{ display: "inline", marginRight: 8, verticalAlign: -3 }} />
-          You appear to be on a mobile device. You can browse packages here, and run the desktop
-          setup wizard later on a 64-bit Windows or Linux computer.
+          The setup wizard runs on 64-bit Windows and Linux. You can still read the guide here.
         </div>
       )}
 
       <div className="download-grid">
         <section className="page-panel">
           <span className="eyebrow">FOR SERVER OWNERS</span>
-          <h2>Set up your world.</h2>
+          <h2>Set up your server</h2>
           <p>
-            Windows 10/11 x64 or Linux x64 (GLIBC 2.38+). Targets Paper 26.3 servers with Java 25 or
-            newer.
+            Paper 26.3 · Java 25+ ·{" "}
+            {chosen === "Linux" ? "Linux x64 (GLIBC 2.38+)" : "Windows 10/11 x64"}
           </p>
 
-          <div className="platform-tabs" role="tablist" aria-label="Operating system">
+          <div className="platform-tabs" role="group" aria-label="Operating system">
             {(
               [
                 ["Windows", Monitor],
@@ -159,10 +154,11 @@ function DownloadPage() {
               <button
                 key={p}
                 type="button"
-                role="tab"
-                aria-selected={chosen === p}
+                aria-pressed={chosen === p}
                 className={chosen === p ? "active" : ""}
-                onClick={() => navigate({ search: { platform: p }, replace: true })}
+                onClick={() =>
+                  navigate({ search: { platform: p }, replace: true, resetScroll: false })
+                }
               >
                 <Icon size={14} />
                 <span>{p}</span>
@@ -170,7 +166,19 @@ function DownloadPage() {
             ))}
           </div>
 
-          {serverFiles.map(([label, file]) => renderDownloadRow(label, file))}
+          {renderDownloadRow(...serverFiles[0]!, true)}
+          <details className="download-options" key={chosen}>
+            <summary>Other {chosen} downloads</summary>
+            {serverFiles.slice(1).map(([label, file]) => renderDownloadRow(label, file))}
+          </details>
+          <details className="download-options">
+            <summary>Manual server bridge</summary>
+            <p>
+              The wizard installs this plugin for you. Download it separately only for manual
+              updates.
+            </p>
+            {renderDownloadRow("Xyran Bridge for Paper 26.3", "XyranBridge.jar")}
+          </details>
 
           <p style={{ marginTop: 16 }}>
             Need step-by-step Discord bot or Cloudflare help?{" "}
@@ -180,13 +188,19 @@ function DownloadPage() {
 
         <section className="page-panel">
           <span className="eyebrow">FOR PLAYERS</span>
-          <h2>A new perspective.</h2>
+          <h2>Add Player Vision</h2>
           <p>
-            Optional Player Vision &amp; consent-based sharing mod. Requires Minecraft 26.3, Fabric
-            Loader 0.19.0+, and compatible Fabric API. Ordinary chat works without mods.
+            Optional. Share one Minecraft screenshot when you ask for build advice. You approve each
+            capture.
           </p>
 
-          {renderDownloadRow("Xyran Sharing Mod (Client)", "XyranSharing.jar")}
+          {renderDownloadRow("Player Vision mod", "XyranSharing.jar")}
+          <h3>What you’ll need</h3>
+          <ul>
+            <li>Minecraft Java 26.3</li>
+            <li>Fabric Loader 0.19.0 or newer</li>
+            <li>Fabric API for Minecraft 26.3</li>
+          </ul>
 
           <Link
             to="/guide"
@@ -196,13 +210,6 @@ function DownloadPage() {
           >
             Player installation guide <ExternalLink size={15} />
           </Link>
-
-          <h3>Manual server bridge</h3>
-          <p>
-            The desktop wizard installs everything automatically. If you manage updates manually,
-            grab the Paper 26.3 bridge plugin from the same release:
-          </p>
-          {renderDownloadRow("Xyran Bridge Plugin (Paper 26.3)", "XyranBridge.jar")}
         </section>
       </div>
 
@@ -225,8 +232,9 @@ function DownloadPage() {
           }
         />
 
-        <a href={`${product.repo}/releases/latest/download/SHA256SUMS`} className="text-link">
-          Download SHA256SUMS <Download size={14} />
+        <a href={checksum.href} className="text-link">
+          {checksum.kind === "direct" ? "Download SHA256SUMS" : "Check GitHub for SHA256SUMS"}{" "}
+          <Download size={14} />
         </a>
         <p style={{ marginTop: 12 }}>
           Only install packages downloaded from the official GitHub repository. A matching SHA-256

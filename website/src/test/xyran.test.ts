@@ -8,6 +8,8 @@ import {
   pageMeta,
   providers,
   requirements,
+  resolveDownload,
+  releasesUrl,
   visionDemo,
 } from "../data/product";
 import { media } from "../data/media";
@@ -72,5 +74,22 @@ describe("Xyran product rules", () => {
       download.meta.find((tag) => "title" in tag)?.title,
     );
     expect(home.meta.some((tag) => "name" in tag && tag.name === "robots")).toBe(true);
+  });
+});
+
+describe("Download availability", () => {
+  const name = "Xyran-Setup.exe";
+  const asset = { name, size: 100, browser_download_url: "https://example.org/v1/" + name };
+  const release = { tag_name: "v1", published_at: "2026-12-14", body: "", assets: [asset] };
+  it("links to the matching release asset, including its size", () => {
+    expect(resolveDownload(release, name)).toEqual({
+      kind: "direct",
+      href: asset.browser_download_url,
+      size: asset.size,
+    });
+  });
+  it("offers the release page if the asset or release is missing", () => {
+    expect(resolveDownload(release, "other.zip")).toEqual({ kind: "missing", href: releasesUrl });
+    expect(resolveDownload(null, name)).toEqual({ kind: "unverified", href: releasesUrl });
   });
 });

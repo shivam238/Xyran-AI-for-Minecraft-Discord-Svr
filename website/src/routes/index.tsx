@@ -1,7 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type MouseEvent } from "react";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
+import { useState } from "react";
 import { z } from "zod";
-import { motion } from "motion/react";
 import {
   ArrowRight,
   Brain,
@@ -68,7 +67,7 @@ const hudTopics = [
     id: "gear",
     label: "Held & Gear",
     prompt: "xyran what gear am I carrying?",
-    reply: "Iron sword equipped, 5 bread, 32 torches, and a full stack of oak logs.",
+    reply: "Iron sword in slot 1, 5 bread, 32 torches, and a full stack of oak logs.",
     slot: 1,
   },
 ] as const;
@@ -79,7 +78,7 @@ const installerScreens = [
     num: "01",
     title: "Download",
     text: "Grab the single-file setup wizard for Windows or Linux.",
-    caption: "Clean light-mode desktop wizard — zero Node.js setup needed.",
+    caption: "Choose server setup or join as a player.",
     image: media.installerWelcome,
     alt: "Xyran AI desktop setup Welcome screen",
   },
@@ -97,44 +96,31 @@ const installerScreens = [
     num: "03",
     title: "Play",
     text: "Deploy to your own Worker, restart Paper 26.3, and start chatting.",
-    caption: "Verified live checks for Worker, Durable Object memory, and Discord bots.",
+    caption: "Check that your server, player memory and Discord bots are connected.",
     image: media.installerComplete,
     alt: "Xyran AI installation verified and complete screen",
   },
 ] as const;
 
 function Home() {
-  const { q = "" } = Route.useSearch();
+  const { q: query } = Route.useSearch();
+  const q = useHydrated() ? (query ?? "") : "";
   const navigate = Route.useNavigate();
   const results = filterFaqs(q);
 
   const [hudTopicIdx, setHudTopicIdx] = useState(1);
   const [setupIdx, setSetupIdx] = useState(0);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
 
   const activeHud = hudTopics[hudTopicIdx]!;
   const activeStep = installerScreens[setupIdx]!;
 
-  function handleHeroMove(e: MouseEvent<HTMLElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    setPointer({ x: nx, y: ny });
-  }
-
   return (
     <main id="main">
-      {/* 1. HERO SECTION */}
-      <section
-        className="hero container"
-        onMouseMove={handleHeroMove}
-        onMouseLeave={() => setPointer({ x: 0, y: 0 })}
-      >
+      <section className="hero container">
         <div className="hero-copy">
           <Link to="/download" className="announcement">
             <span className="status-dot" />
-            <span>Minecraft Community Edition is here</span>
+            <span>Minecraft Community Edition</span>
             <ArrowRight size={14} />
           </Link>
 
@@ -148,8 +134,8 @@ function Home() {
           </h1>
 
           <p>
-            Xyran chats with your friends, understands your world, remembers your adventures, and
-            stays connected through Discord.
+            Ask Xyran what’s in your hotbar, get advice on a build, or pick up the conversation on
+            Discord. Chat in English or Hinglish.
           </p>
 
           <div className="hero-buttons">
@@ -160,7 +146,7 @@ function Home() {
             </Link>
             <Link to="/" hash="demo" className="button secondary">
               <Play size={15} />
-              See it in action
+              Try the demo
             </Link>
           </div>
 
@@ -176,12 +162,7 @@ function Home() {
         </div>
 
         <div className="hero-art">
-          <div
-            className="hero-world-frame"
-            style={{
-              transform: `translate3d(${pointer.x * -8}px, ${pointer.y * -6}px, 0)`,
-            }}
-          >
+          <div className="hero-world-frame">
             <img
               src={media.heroWorld}
               width={1024}
@@ -189,32 +170,21 @@ function Home() {
               fetchPriority="high"
               alt="Isometric floating Minecraft sky island with a cozy timber cottage, lush oak trees, bridge, and electric-blue pixel waterfall"
             />
+            <div className="waterfall" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </div>
           </div>
-
-          <div className="world-label">
-            <span className="status-dot" />
-            YOUR WORLD, CONNECTED
-          </div>
-
-          <div
-            className="hero-mascot-float"
-            style={{
-              transform: `translate3d(${pointer.x * 12}px, ${pointer.y * 9}px, 0)`,
-            }}
-          >
+          <div className="hero-mascot-float">
             <Mascot mood="greeting" className="hero-mascot-svg" />
           </div>
-
-          <div
-            className="hero-chat"
-            style={{
-              transform: `rotate(-1.5deg) translate3d(${pointer.x * 7}px, ${pointer.y * 5}px, 0)`,
-            }}
-          >
+          <div className="hero-chat">
             <div className="hero-chat-top">
               <Mascot mood="excited" />
-              <strong>Oakwood SMP · In-game chat</strong>
-              <span className="online-pill">ONLINE</span>
+              <strong>Oakwood SMP</strong>
+              <span className="online-pill">CHAT PREVIEW</span>
             </div>
             <div className="hero-player">
               <span>Steve</span>
@@ -228,16 +198,12 @@ function Home() {
               </p>
             </div>
           </div>
-
-          <span className="art-caption">
-            <Sparkles size={12} /> A companion that belongs in your world.
-          </span>
         </div>
       </section>
 
       {/* COMPATIBILITY / ECOSYSTEM STRIP */}
       <div className="connection-strip container">
-        <span>BUILT FOR YOUR KIND OF ADVENTURE</span>
+        <span>WORKS WITH</span>
         <div>
           <Globe size={18} />
           Minecraft Paper 26.3
@@ -245,31 +211,27 @@ function Home() {
         <i aria-hidden="true">+</i>
         <div>
           <MessageSquare size={18} />
-          Discord Two-Bot Relay
+          Discord
         </div>
         <i aria-hidden="true">+</i>
         <div>
           <Sparkles size={18} />
-          Your Favorite AI
+          Your choice of AI
         </div>
-        <span className="strip-end">One companion. Self-hosted inside your accounts.</span>
+        <span className="strip-end">Hosted in your own Cloudflare account.</span>
       </div>
 
       {/* 2. CORE FEATURES STORYTELLING */}
       <section id="features" className="section container">
         <Reveal>
           <div className="section-heading">
-            <span className="eyebrow">NOT JUST ANOTHER BOT</span>
+            <span className="eyebrow">IN YOUR WORLD</span>
             <h2>
-              A little smarter.
+              What can you
               <br />
-              <span>A lot more companion.</span>
+              <span>ask Xyran?</span>
             </h2>
-            <p>
-              From your first wooden pickaxe to your next big adventure,
-              <br className="desktop-break" /> Xyran understands the moment instead of spitting
-              generic templates.
-            </p>
+            <p>Try a question about your gear, your plans or your last session.</p>
           </div>
         </Reveal>
 
@@ -285,8 +247,8 @@ function Home() {
               Two worlds.
             </h3>
             <p>
-              From Paper chat to your Discord channel via DiscordSRV—friends away from keyboard stay
-              right in the story.
+              Found an ancient city? Your friends can follow the conversation from Discord and reply
+              from their phones.
             </p>
 
             <div className="bridge-showcase">
@@ -305,7 +267,7 @@ function Home() {
               </div>
             </div>
             <span className="feature-foot">
-              <span className="status-dot" /> Two-bot architecture prevents loops and echo spam.
+              <span className="status-dot" /> Keep chatting on Discord after the server stops.
             </span>
           </Reveal>
 
@@ -320,8 +282,8 @@ function Home() {
               remembers you.
             </h3>
             <p>
-              Short-term chat context plus long-term player memory inside your own SQLite Durable
-              Object—not mixed across servers.
+              Tell Xyran your dog’s name or what you’re building. It remembers each player
+              separately on your server.
             </p>
 
             <div className="memory-note">
@@ -353,8 +315,8 @@ function Home() {
               understood.
             </h3>
             <p>
-              Opt-in Paper telemetry gives grounded answers about health, hunger, XP, hotbar, chest
-              contents, signs, and builds.
+              When you enable game data, Xyran can check your health, count items and tell you what
+              you’re holding.
             </p>
 
             <div className="world-hud-widget">
@@ -363,6 +325,7 @@ function Home() {
                   <button
                     key={topic.id}
                     type="button"
+                    aria-pressed={hudTopicIdx === i}
                     className={hudTopicIdx === i ? "hud-pill active" : "hud-pill"}
                     onClick={() => setHudTopicIdx(i)}
                   >
@@ -414,9 +377,9 @@ function Home() {
                 <span>your eyes.</span>
               </h2>
               <p>
-                Stuck on a roof or interior build? Run <code>/xyran vision</code> in-game and
-                confirm <code>!vision yes</code> so the optional Fabric 26.3 mod shares a single
-                authorized Minecraft frame—never your whole desktop, never without consent.
+                Want feedback on a build? With the optional Fabric mod, run{" "}
+                <code>/xyran vision</code> and confirm with <code>!vision yes</code>. Xyran gets one
+                Minecraft screenshot for that question. Your desktop stays private.
               </p>
               <Link to="/" hash="demo" search={{ mode: "vision" }} className="text-link">
                 Try the Player Vision demo <ArrowRight size={17} />
@@ -447,9 +410,8 @@ function Home() {
                 <span>Your control.</span>
               </h2>
               <p>
-                No shared developer server or credential pooling. Xyran AI runs in your personal
-                Cloudflare account, pairs privately with your Paper server via generated keys, and
-                routes across your chosen AI providers with automatic failover.
+                You host Xyran in your Cloudflare account and choose which AI answers your players.
+                You can also set a backup provider.
               </p>
 
               <div className="architecture-diagram">
@@ -465,15 +427,15 @@ function Home() {
                   <Cloud size={16} />
                   <div>
                     <strong>Your Cloudflare Worker</strong>
-                    <span>SQLite Durable Object Memory</span>
+                    <span>Player memory</span>
                   </div>
                 </div>
                 <ArrowRight size={14} className="arch-arrow" aria-hidden="true" />
                 <div className="arch-node">
                   <Sparkles size={16} />
                   <div>
-                    <strong>AI Routing</strong>
-                    <span>Primary + Fallback Models</span>
+                    <strong>Your AI provider</strong>
+                    <span>Main and backup models</span>
                   </div>
                 </div>
               </div>
@@ -508,8 +470,8 @@ function Home() {
                   server sleeps.
                 </h3>
                 <p>
-                  Because Xyran’s AI gateway runs on your Cloudflare Worker, players can still chat
-                  and plan builds in Discord after you shut down Paper for the night.
+                  Shut down your server for the night and keep planning tomorrow’s build with Xyran
+                  on Discord.
                 </p>
                 <small>
                   Live health, inventory, and world lookups activate again automatically when your
@@ -522,7 +484,7 @@ function Home() {
       </section>
 
       {/* 5. HOW IT WORKS — WITH SANITIZED DESKTOP WIZARD SCREENSHOTS */}
-      <section className="section setup-section">
+      <section id="install" className="section setup-section">
         <div className="container">
           <Reveal>
             <div className="section-heading">
@@ -533,8 +495,8 @@ function Home() {
                 <span>Three simple steps.</span>
               </h2>
               <p>
-                Auto-detects your Paper folder, checks Discord permissions before deployment, and
-                configures Worker + bridge keys automatically.
+                You’ll need access to your Paper server folder, a Cloudflare account and two Discord
+                bots. The wizard walks you through each step.
               </p>
             </div>
           </Reveal>
@@ -545,6 +507,7 @@ function Home() {
                 <button
                   key={step.id}
                   type="button"
+                  aria-pressed={setupIdx === i}
                   className={setupIdx === i ? "setup-step-btn active" : "setup-step-btn"}
                   onClick={() => setSetupIdx(i)}
                 >
@@ -572,13 +535,22 @@ function Home() {
                 <span>Xyran AI — Minecraft Community Edition</span>
                 <small>{activeStep.num}</small>
               </div>
-              <img
-                src={activeStep.image}
-                alt={activeStep.alt}
-                width={960}
-                height={715}
-                loading="lazy"
-              />
+              <a
+                className="setup-zoom"
+                href={activeStep.image}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Open full-size screenshot of ${activeStep.title} in a new tab`}
+              >
+                {" "}
+                <img
+                  src={activeStep.image}
+                  alt={activeStep.alt}
+                  width={960}
+                  height={715}
+                  loading="lazy"
+                />
+              </a>{" "}
               <p className="installer-caption">{activeStep.caption}</p>
             </div>
           </div>
@@ -647,7 +619,17 @@ function Home() {
               <br />
               <span>starts here.</span>
             </h2>
-            <p>Give your Minecraft server a companion that remembers your players and world.</p>
+            <p>
+              Already tried Xyran?{" "}
+              <a
+                className="text-link"
+                href={product.repo + "/issues"}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Share feedback on GitHub <ArrowRight size={15} />
+              </a>
+            </p>
             <div className="hero-buttons">
               <Link to="/download" className="button primary">
                 <Download size={16} />

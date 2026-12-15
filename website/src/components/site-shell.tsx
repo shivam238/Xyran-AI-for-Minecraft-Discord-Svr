@@ -63,7 +63,7 @@ export function Header() {
         Features
       </Link>
       <Link to="/" hash="demo" onClick={close} {...current(section === "demo")}>
-        Live Demo
+        Interactive Demo
       </Link>
       <Link
         to="/guide"
@@ -156,7 +156,7 @@ export function Footer() {
               Features
             </Link>
             <Link to="/" hash="demo">
-              Live demo
+              Interactive demo
             </Link>
             <Link to="/download">Download</Link>
           </nav>

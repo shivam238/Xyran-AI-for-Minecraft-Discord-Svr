@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { z } from "zod";
 import { ArrowLeft, ArrowRight, ExternalLink, Wrench } from "lucide-react";
 import { CopyCommand } from "../components/copy-command";
@@ -30,7 +30,8 @@ export const Route = createFileRoute("/guide")({
 });
 
 function Guide() {
-  const search = Route.useSearch();
+  const params = Route.useSearch();
+  const search = useHydrated() ? params : {};
   const navigate = Route.useNavigate();
   const setup = ["server", "player", "repair"].includes(search.setup ?? "")
     ? (search.setup as "server" | "player" | "repair")
@@ -43,7 +44,7 @@ function Guide() {
         ? ["Inspect installation", "Fix Discord 4014", "Repair & reconnect"]
         : serverSteps;
 
-  const step = Math.max(0, Math.min(steps.length - 1, search.step ?? 0));
+  const step = Math.max(0, Math.min(steps.length - 1, Math.trunc(search.step ?? 0)));
 
   return (
     <main id="main" className="container content-page">

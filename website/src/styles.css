@@ -598,65 +598,76 @@ code {
 }
 
 .hero-world-frame {
+  position: relative;
   width: 100%;
-  max-width: 560px;
-  transition: transform 0.25s ease-out;
+  max-width: 580px;
+  animation: float 7s ease-in-out infinite;
 }
-
 .hero-world-frame > img {
   width: 100%;
   height: auto;
   display: block;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-  animation: float 7s ease-in-out infinite;
 }
-
-.world-label {
+/* Clip the moving highlights to the waterfall in the square island artwork. */
+.waterfall {
   position: absolute;
-  top: 12px;
-  right: 8%;
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  font-weight: 700;
-  color: var(--foreground);
-  background: var(--background);
-  border: 1px solid var(--border);
-  padding: 7px 12px;
-  border-radius: 999px;
-  box-shadow: var(--shadow-soft);
+  left: 57.8%;
+  top: 61.7%;
+  width: 6.8%;
+  height: 23.5%;
+  clip-path: polygon(0 6%, 100% 0, 96% 88%, 10% 100%, 0 98%);
+  pointer-events: none;
+  overflow: hidden;
 }
-
+.waterfall i {
+  position: absolute;
+  top: -60%;
+  left: 9%;
+  height: 60%;
+  width: 9%;
+  background: linear-gradient(transparent, oklch(0.97 0.04 206 / 0.65));
+  animation: cascade 1.45s linear infinite;
+}
+.waterfall i:nth-child(2) {
+  left: 30%;
+  animation-delay: -0.81s;
+  width: 13%;
+}
+.waterfall i:nth-child(3) {
+  left: 65%;
+  animation-duration: 1.2s;
+  animation-delay: -0.43s;
+}
+.waterfall i:nth-child(4) {
+  left: 83%;
+  animation-duration: 1.7s;
+  animation-delay: -1.3s;
+}
+@keyframes cascade {
+  to {
+    transform: translateY(275%);
+  }
+}
 .hero-mascot-float {
   position: absolute;
-  top: 66px;
-  left: 6%;
-  width: 68px;
-  height: 68px;
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-soft);
-  transition: transform 0.25s ease-out;
+  top: 6%;
+  left: 5%;
+  width: 18%;
+  transform: rotate(-10deg);
+  filter: drop-shadow(0 10px 8px oklch(0.4 0.09 255 / 0.16));
 }
-
 .hero-mascot-svg {
-  width: 50px;
-  height: 50px;
-  animation: float 5s ease-in-out infinite;
+  width: 100%;
+  height: auto;
+  animation: float 4.5s ease-in-out infinite;
 }
 
 .hero-chat {
   position: absolute;
-  bottom: 18px;
-  left: 4%;
-  width: 340px;
+  bottom: 6%;
+  left: 0;
+  width: min(54%, 322px);
+  transform: rotate(-1.5deg);
   max-width: 90%;
   background: color-mix(in oklab, var(--background) 97%, transparent);
   border: 1px solid var(--border);
@@ -722,17 +733,6 @@ code {
   display: inline;
   color: var(--cyan);
   vertical-align: -2px;
-}
-
-.art-caption {
-  position: absolute;
-  bottom: 0;
-  right: 8%;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 12px;
-  color: var(--muted-foreground);
 }
 
 /* Ecosystem Strip */
@@ -1417,13 +1417,27 @@ code {
 .chat-world {
   position: absolute;
   inset: 0;
-  opacity: 0.14;
-  background:
-    linear-gradient(150deg, transparent 50%, var(--success) 50% 65%, transparent 65%),
-    linear-gradient(35deg, transparent 40%, var(--success) 40% 58%, transparent 58%);
-  background-size: 170px 170px;
+  background-size: cover;
+  background-position: center;
 }
-
+.chat-world::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    oklch(0.12 0.035 255 / 0.76),
+    oklch(0.12 0.035 255 / 0.42) 30%,
+    oklch(0.12 0.035 255 / 0.86)
+  );
+}
+.discord-stage .chat-world::after {
+  background: oklch(0.12 0.035 255 / 0.8);
+}
+.mc-hud-strip {
+  max-width: 400px;
+  width: 100%;
+  margin-inline: auto;
+}
 .stage-top {
   position: relative;
   display: flex;
@@ -1533,19 +1547,23 @@ code {
   color: var(--primary);
 }
 
-.demo-input {
+.tour-controls {
+  margin: -12px auto 18px;
+  max-width: 980px;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  background: var(--secondary);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 11px 14px;
-  margin-top: 12px;
+  gap: 14px;
   color: var(--muted-foreground);
   font-size: 13px;
 }
-
+.tour-controls button {
+  min-width: 148px;
+}
+.setup-zoom {
+  display: block;
+  cursor: zoom-in;
+}
 .demo-disclaimer {
   display: flex;
   align-items: center;
@@ -2332,7 +2350,7 @@ code {
 
 .download-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -2362,6 +2380,49 @@ code {
   padding: 9px 14px;
 }
 
+.download-grid .page-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.download-grid .asset-row {
+  flex-wrap: wrap;
+}
+.asset-row.recommended {
+  border: 1px solid color-mix(in oklab, var(--primary) 25%, var(--background));
+  background: var(--accent);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 12px;
+}
+.asset-row.recommended h3 {
+  margin-top: 4px;
+  font-size: 17px;
+}
+.asset-row.recommended .button {
+  font-size: 14px;
+  min-height: 44px;
+}
+.download-options {
+  border-bottom: 1px solid var(--border);
+}
+.download-options summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 14px 0;
+}
+.download-options summary::marker {
+  color: var(--primary);
+}
+.download-options .asset-row:last-child {
+  border: 0;
+}
+.download-grid ul {
+  list-style: disc;
+}
+.download-grid li::marker {
+  color: var(--primary);
+}
 /* Copy Command Component (from copy-command.tsx) */
 .copy-command {
   margin: 16px 0;
@@ -2798,28 +2859,17 @@ code {
   .hero-art {
     flex-direction: column;
     align-items: center;
-    padding: 36px 0 8px;
+    padding: 0 0 8px;
     gap: 10px;
   }
   .hero-world-frame {
     max-width: 340px;
     transform: none !important;
   }
-  .world-label {
-    top: 2px;
-    right: 0;
-    font-size: 10px;
-  }
   .hero-mascot-float {
-    top: 0;
-    left: 0;
-    width: 52px;
-    height: 52px;
-    transform: none !important;
-  }
-  .hero-mascot-svg {
-    width: 38px;
-    height: 38px;
+    top: 1%;
+    left: calc(50% - min(45%, 151px));
+    width: min(21%, 76px);
   }
   .hero-chat {
     position: relative;
@@ -2830,13 +2880,6 @@ code {
     margin-top: -18px;
     transform: none !important;
   }
-  .art-caption {
-    position: static;
-    margin-top: 6px;
-    justify-content: center;
-    width: 100%;
-  }
-
   .connection-strip {
     justify-content: center;
     text-align: center;
@@ -2932,6 +2975,138 @@ code {
   }
 }
 
+@media (max-width: 1024px) and (min-width: 768px) {
+  .hero-art {
+    padding-bottom: 116px;
+  }
+  .hero-chat {
+    width: 78%;
+    bottom: 0;
+  }
+  .demo-badge {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .tour-controls {
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+  .demo-badge {
+    display: none;
+  }
+  .mode-button {
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+  }
+  .demo-toolbar-title {
+    font-size: 12px;
+  }
+  .demo-replay {
+    min-height: 40px;
+  }
+  .demo-disclaimer {
+    align-items: flex-start;
+  }
+  .demo-disclaimer svg {
+    margin-top: 3px;
+  }
+  .scenario-button {
+    min-height: 40px;
+  }
+  .scenario-row > span {
+    width: 100%;
+  }
+  .vision-demo > .permission {
+    position: relative;
+    top: auto;
+    margin: 56px 12px 16px;
+    padding: 16px;
+  }
+  .vision-demo > img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  .vision-frame-label {
+    font-size: 10px;
+    max-width: calc(100% - 24px);
+  }
+  .asset-row.recommended {
+    padding: 14px;
+  }
+  .hero-buttons .button {
+    min-height: 44px;
+  }
+  .hero-copy .hero-buttons {
+    gap: 8px;
+  }
+  .hero-copy .button {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .hero-copy .button.primary svg:last-child {
+    display: none;
+  }
+  .hero-chat {
+    margin-top: -28px;
+  }
+}
+@media (min-width: 768px) and (max-width: 940px) {
+  .nav-wrap {
+    gap: 8px;
+    padding-inline: 15px;
+  }
+  .main-nav {
+    gap: 2px;
+  }
+  .main-nav a {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .nav-download-name {
+    display: none;
+  }
+  .nav-actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .nav-wrap {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 5px;
+  }
+  .nav-actions {
+    gap: 6px;
+  }
+  .nav-download {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .hero-copy .button {
+    flex: 1 1 100%;
+  }
+  .platform-tabs button {
+    padding-inline: 11px;
+  }
+  .mode-button {
+    font-size: 10px;
+  }
+  .slot .sprite {
+    width: 12px;
+    height: 12px;
+  }
+  .slot b {
+    font-size: 9px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

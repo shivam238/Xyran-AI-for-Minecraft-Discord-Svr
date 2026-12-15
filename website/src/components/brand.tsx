@@ -15,35 +15,30 @@ export function Mascot({
       fill="none"
       aria-hidden="true"
     >
-      <path
-        d="M17 22 40 10 64 22v32L40 66 17 54Z"
-        fill="var(--mascot-shell)"
-        stroke="var(--primary)"
-        strokeWidth="2"
-      />
-      <path d="m40 10 24 12-24 12-23-12Z" fill="var(--secondary)" />
-      <rect x="22" y="30" width="35" height="24" rx="8" fill="var(--game)" />
-      <rect x="9" y="31" width="9" height="16" rx="4" fill="var(--primary)" />
-      <rect x="63" y="31" width="9" height="16" rx="4" fill="var(--primary)" />
+      {/* Floating voxel headset with a two-leaf antenna. */}
+      <path fill="var(--primary)" d="M38 18V8h4v10z" />
+      <path fill="var(--px-leaf)" d="M38 12h-8V9h-5V3h9v3h4zm4-3V4h4V1h10v5h-6v3z" />
+      <path fill="var(--primary)" d="M10 25 40 13l30 12v32L40 70 10 57z" />
+      <path fill="var(--mascot-shell)" d="M14 27 40 17l26 10v27L40 65 14 54z" />
+      <path fill="var(--cyan)" opacity=".35" d="m14 27 26-10 26 10-26 8zM40 55h26L40 65z" />
+      <path fill="var(--game)" d="M21 29h38v3h4v19h-4v4H21v-4h-4V32h4z" />
+      <path fill="var(--primary)" d="M3 34h11v18H3zm63 0h11v18H66z" />
+      <path fill="var(--cyan)" d="M3 34h6v12H3zm68 0h6v12h-6z" />
+      <path fill="var(--sun)" d="M21 45h5v3h-5zm33 0h5v3h-5z" />
       {mood === "greeting" && (
         <>
           <g className="mascot-eyes" fill="var(--cyan)">
-            <rect x="30" y="35" width="5" height="11" rx="2.5" />
-            <rect x="44" y="35" width="5" height="11" rx="2.5" />
+            <rect x="30" y="35" width="5" height="11" rx="0.8" />
+            <rect x="44" y="35" width="5" height="11" rx="0.8" />
           </g>
-          <path
-            d="M35.5 49.5q4 2.4 8 0"
-            stroke="var(--cyan)"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
+          <path d="M36 48v2h8v-2" stroke="var(--cyan)" strokeWidth="1.8" strokeLinecap="round" />
         </>
       )}
       {mood === "guide" && (
         <>
           <g className="mascot-eyes" fill="var(--cyan)">
-            <rect x="33" y="35" width="5" height="11" rx="2.5" />
-            <rect x="47" y="35" width="5" height="11" rx="2.5" />
+            <rect x="33" y="35" width="5" height="11" rx="0.8" />
+            <rect x="47" y="35" width="5" height="11" rx="0.8" />
           </g>
           <path
             d="M38.5 49.5q4 2.4 8 0"
@@ -56,8 +51,8 @@ export function Mascot({
       {mood === "thinking" && (
         <>
           <g fill="var(--cyan)">
-            <rect x="32" y="34" width="5" height="8" rx="2.5" />
-            <rect x="46" y="34" width="5" height="8" rx="2.5" />
+            <rect x="32" y="34" width="5" height="8" rx="0.8" />
+            <rect x="46" y="34" width="5" height="8" rx="0.8" />
           </g>
           <path d="M36 49h7" stroke="var(--cyan)" strokeWidth="1.8" strokeLinecap="round" />
           <g className="mascot-dots" fill="var(--primary)">
@@ -90,7 +85,7 @@ export function Mascot({
             y="38.5"
             width="5"
             height="5"
-            rx="2.5"
+            rx="0.8"
             fill="var(--mascot-shell)"
           />
         </>
