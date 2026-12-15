@@ -104,11 +104,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
       - name: Stage Canonical JARs and Verify Catalog + Tests
         run: |
           cp dist/XyranBridge-26.3.jar dist/XyranBridge.jar
           cp dist/XyranSharing-26.3.jar dist/XyranSharing.jar
           python3 -m pip install --no-cache-dir pyyaml==6.0.2 cryptography==44.0.0 pytest
+          (cd worker && npm ci)
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
@@ -133,11 +143,6 @@ jobs:
           (cd dist && rm -f SHA256SUMS && sha256sum *.jar worker.mjs > SHA256SUMS)
           python3 release-tools/verify-artifacts
           pytest -q tests/
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: website/package-lock.json
       - name: Verify Website Catalog & Tests
         working-directory: website
         run: |
