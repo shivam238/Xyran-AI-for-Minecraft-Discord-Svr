@@ -2056,3 +2056,80 @@ test("xyran link 1-time code links Minecraft and Discord accounts securely", asy
   await chat.respond(parse(msg("@ai mere haath me kya hai", { id: "11111111111111111" }), c));
   assert.match(sent[5], /Discord se game name confirm nahi hota/);
 });
+
+test("direct screen/vision fast-path skips extra router hop, blocks hallucinated blind reply, and resolves trailing samne entity", async (t) => {
+  const { db } = memory(), sent = [], geminiCalls = [];
+  let frames = 0;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    if (String(url).startsWith("https://discord.com/")) {
+      sent.push(JSON.parse(opts.body).content);
+      return new Response();
+    }
+    const body = JSON.parse(opts.body);
+    const parts = body.contents.at(-1).parts;
+    geminiCalls.push({ hasImage: parts.length > 1, text: parts[0]?.text ?? "" });
+    if (parts.length > 1) {
+      return Response.json({ candidates: [{ content: { parts: [{ text: "Nether wart farm aur portal dikh raha hai." }] } }] });
+    }
+    return Response.json({
+      candidates: [{ content: { parts: [{ text: JSON.stringify({ action: "reply", reply: "Screen nahi dikh rahi. Kis cheez pe meri opinion chahiye?" }) }] } }],
+    });
+  });
+  const chat = new Chat(
+    db,
+    { ...c, GEMINI_API_KEY: "fake", VISION_KEY: "test", AI: { run: async () => ({ response: "ok" }) } },
+    { connected: () => true, query: async () => "riverleaf: Entity: villager (4m)" },
+    async () => { frames++; return { mime: "image/jpeg", base64: "CCCC".repeat(40) }; },
+  );
+  await chat.respond(self("meri screen dekh paa rahe ho kya ???"));
+  assert.equal(frames, 1);
+  assert.equal(geminiCalls.length, 1);
+  assert.equal(geminiCalls[0].hasImage, true);
+  assert.equal(sent[0], "Nether wart farm aur portal dikh raha hai.");
+
+  await chat.respond(self("meri screen pe kya dikh raha hai"));
+  assert.equal(frames, 2);
+  assert.equal(geminiCalls.length, 2);
+  assert.equal(sent[1], "Nether wart farm aur portal dikh raha hai.");
+
+  // Ambiguous visual prompt where router hallucinates blindness must still trigger Vision
+  await chat.respond(self("ye farm kaisa lag raha hai"));
+  assert.equal(frames, 3);
+  assert.equal(sent[2], "Nether wart farm aur portal dikh raha hai.");
+
+  // Trailing "samne" on identity prompt resolves directly via Paper entity check
+  const callsBeforeEntity = geminiCalls.length;
+  await chat.respond(parse(mc("riverleaf » @ai ye kon hai samne"), c));
+  assert.equal(geminiCalls.length, callsBeforeEntity);
+  assert.match(sent[3], /Saamne Villager \(4m door\) hai\./);
+
+  // If router mistakenly picks block+exact on a scene query without saying "block", Vision still runs
+  const db2 = memory().db, sent2 = [];
+  let frames2 = 0;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    if (String(url).startsWith("https://discord.com/")) {
+      sent2.push(JSON.parse(opts.body).content);
+      return new Response();
+    }
+    const body = JSON.parse(opts.body);
+    const parts = body.contents.at(-1).parts;
+    if (parts.length > 1) {
+      return Response.json({ candidates: [{ content: { parts: [{ text: "Ye ek bada iron farm aur portal area hai." }] } }] });
+    }
+    return Response.json({
+      candidates: [{ content: { parts: [{ text: JSON.stringify({ action: "tool", intent: "live", tool: "block", focus: "exact" }) }] } }],
+    });
+  });
+  const chat2 = new Chat(
+    db2,
+    { ...c, GEMINI_API_KEY: "fake", VISION_KEY: "test", AI: { run: async () => ({ response: "ok" }) } },
+    { connected: () => true, query: async () => "riverleaf: Target: stone_bricks" },
+    async () => { frames2++; return { mime: "image/jpeg", base64: "DDDD".repeat(40) }; },
+  );
+  await chat2.respond(self("ye kya bana hai samne?"));
+  assert.equal(frames2, 1);
+  assert.equal(sent2[0], "Ye ek bada iron farm aur portal area hai.");
+  await chat2.respond(self("ye konsa block hai?"));
+  assert.equal(frames2, 1);
+  assert.match(sent2[1], /Stone Bricks/);
+});

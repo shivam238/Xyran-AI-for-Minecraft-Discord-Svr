@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 — Instant Screen Vision, Anti-Hallucination & Scene Routing
+- **Worker Vision & Intent Routing (`worker/src/conversation.ts`, `worker/src/index.ts`)**:
+  - Added deterministic `asksDirectScreenVision` fast-path for explicit screen/screenshot checks so `xyran meri screen pe kya dikh raha hai` and `xyran meri screen dekh paa rahe ho kya` invoke Vision directly without an extra LLM router hop.
+  - Prevented `tool: "block"` with `focus: "exact"` from substituting a single block name on general scene/build questions when Vision is active unless the player explicitly asks about `block`/`blocks`/redstone `repeater`/`comparator`/`delay`/`ticks`.
+  - Added router blind-reply override and `ye kya hai` pointing fallback so hallucinated `"Screen nahi dikh rahi"` responses or transient router misses invoke `getVision` whenever Vision is available.
+  - Extended `asksTargetIdentity` to match trailing `samne` (`ye kon hai samne`) for direct Paper entity resolution.
+
 ## 0.2.0 — Multi-Version & Cross-Version Ecosystem
 - **Supported Targets (`26.3`, `26.2`, `26.1.2`, `1.21.11`, `1.21.8`, `1.21.4`, `1.21.1`, `1.20.1`)**:
   - Added multi-project Gradle build (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`) with Java toolchains (`Java 25` for `26.x`, `Java 21` for `1.21.x`, `Java 17` for `1.20.1` & `minecraft-common`) and Fabric Loom Intermediary remapping (`net.fabricmc.fabric-loom-remap`) for `1.21.x` and `1.20.1`.

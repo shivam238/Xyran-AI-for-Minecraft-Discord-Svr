@@ -1,5 +1,5 @@
 #define MyAppName "Xyran AI — Minecraft Community Edition"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.1"
 #define MyAppPublisher "Xyran AI — Minecraft Community Edition"
 #define MyAppExeName "Xyran-Setup-win64.exe"
 

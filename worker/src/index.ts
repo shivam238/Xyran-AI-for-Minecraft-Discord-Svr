@@ -16,6 +16,7 @@ import {
   renderHand,
   renderBlock,
   asksTargetIdentity,
+  asksDirectScreenVision,
   renderEntity,
 } from "./conversation";
 import {
@@ -503,18 +504,32 @@ export class Chat {
         if (!live) {
           const canUseVision =
             q.actor.startsWith("m:") && !!this.getVision && !!c.VISION_KEY && c.VISION_ENABLED !== "false";
-          const decision = await inferExternal(
-            db,
-            q,
-            c,
-            previous,
-            lastNote,
-            canUseVision,
-            this.paper?.connected?.() ?? false,
-            this.onlineNames.get(q.actor)?.names,
-            previousTask,
-            linkedPlayer,
-          );
+          let decision: ExternalDecision | undefined =
+            canUseVision && asksDirectScreenVision(q)
+              ? { kind: "tool", provider: availableProviders(db, c, now)[0]!, tool: "vision", focus: "scene" }
+              : await inferExternal(
+                  db,
+                  q,
+                  c,
+                  previous,
+                  lastNote,
+                  canUseVision,
+                  this.paper?.connected?.() ?? false,
+                  this.onlineNames.get(q.actor)?.names,
+                  previousTask,
+                  linkedPlayer,
+                );
+          if (
+            canUseVision &&
+            ((decision?.kind === "reply" &&
+              /(?:screen nahi|nahi dikh|dekh nahi|screenshot nahi|cannot see|can't see|unable to see)/i.test(decision.text) &&
+              /(?:screen|samne|saamne|dekh|dikh|kya hai|konsa|farm|build)/i.test(q.prompt)) ||
+             (!decision &&
+              availableProviders(db, c, now).length > 0 &&
+              /^(?:yeh?|woh?|voh?) kya(?: hai| h)?$/i.test(normalizeIntentText(q.prompt).replace(/[?!.,]+$/g, "").trim())))
+          ) {
+            decision = { kind: "tool", provider: decision?.provider ?? availableProviders(db, c, now)[0]!, tool: "vision", focus: "scene" };
+          }
           if (decision?.kind === "clarify") {
             handledExternal = true;
             text = await infer(db, q, c, { dialogueOnly: true });
@@ -527,10 +542,12 @@ export class Chat {
             const own = !decision.target || decision.target.toLowerCase() === q.actor.slice(2) ||
               /^(me|my|self)$/i.test(decision.target);
             const inspect = decision.focus === "inspect" || decision.tool === "build";
-            // An unqualified pointing question needs scene evidence even if the
-            // model picked "exact". Explicit block requests retain their fast path.
-            const pointing = canUseVision && own && decision.tool !== "chest" &&
-              /^(?:yeh? kya hai|woh? kya hai|what(?: is|['’]s) (?:this|that))$/i.test(normalizeIntentText(q.prompt));
+            const explicitBlock = /\bblocks?\b|ब्लॉक|repeater|comparator|delay|ticks?/i.test(q.prompt);
+            // An unqualified pointing/scene question needs scene evidence even if the
+            // model picked "exact". Explicit block/redstone queries retain their fast path.
+            const pointing = canUseVision && own && decision.tool !== "chest" && !explicitBlock &&
+              (decision.tool === "block" ||
+               /^(?:yeh? kya hai|woh? kya hai|what(?: is|['’]s) (?:this|that))$/i.test(normalizeIntentText(q.prompt)));
             const scene = pointing || decision.tool === "vision" || (q.actor.startsWith("m:") && own &&
               (canUseVision || decision.focus === "inspect" || decision.focus === "scene") &&
               ((decision.tool === "block" && decision.focus !== "exact") ||

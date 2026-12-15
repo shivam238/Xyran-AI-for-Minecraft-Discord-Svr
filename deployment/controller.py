@@ -51,7 +51,7 @@ ART = BUNDLE / "dist"
 if not ART.is_dir() and (ROOT / "dist").is_dir():
     ART = ROOT / "dist"
 RULES = json.loads((ROOT / "deployment/protection.json").read_text(encoding="utf-8"))
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 PROTOCOL = 1
 DISCORD_JAR = "DiscordSRV-Build-1.30.5.jar"
 DISCORD_URL = "https://github.com/DiscordSRV/DiscordSRV/releases/download/v1.30.5/DiscordSRV-Build-1.30.5.jar"

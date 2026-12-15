@@ -1694,7 +1694,7 @@ class SetupWizardApp:
             def _do_update() -> Tuple[str, Any]:
                 srv_check = validate_server_folder_live(folder, "repair", manual_mc_version=self._manual_server_mc_version())
                 target_mc = srv_check.get("mc_version")
-                inst_ver = getattr(controller, "VERSION", "0.2.0")
+                inst_ver = getattr(controller, "VERSION", "0.2.1")
                 self.ui_queue.put(("progress", "Verifying Ed25519 release signature"))
                 feed = updater_release.discover_feed(
                     rel_src,

@@ -148,10 +148,31 @@ export function renderHand(
 // Only a complete pointing question from the game can authorize this narrow read.
 export function asksTargetIdentity(q: Question) {
   if (!q.actor.startsWith("m:")) return false;
-  const words = normalizeIntentText(q.prompt).toLowerCase()
+  const rawWords = normalizeIntentText(q.prompt).toLowerCase()
+    .replace(/[?!.,]+$/g, "")
     .replace(/^(?:(?:bhai|bro|ab|abhi|batao?|dekh) +)+/, "")
-    .replace(/ (?:batao?|bhai|bro|please)$/, "");
-  return /^(?:(?:yeh?|woh?|voh?|यह|ये|वो|(?:mere )?sa+mne) (?:kaun|kon|koun|कौन)(?: hai| h)?|(?:who(?: is|['’]s) (?:this|that|in front of me)|who am i looking at)(?: player| mob| guy)?)$/u.test(words);
+    .replace(/ +(?:batao?|bhai|bro|please)$/, "")
+    .trim();
+  const hasSamne = /^(?:mere )?sa+mne\b|\b(?:mere )?sa+mne$/.test(rawWords);
+  const words = rawWords
+    .replace(/^(?:mere )?sa+mne +/, "")
+    .replace(/ +(?:mere )?sa+mne$/, "")
+    .trim();
+  if (/^(?:(?:yeh?|woh?|voh?|यह|ये|वो) (?:kaun|kon|koun|कौन)(?: hai| h)?|(?:who(?: is|['’]s) (?:this|that|in front of me|there)|who am i looking at)(?: player| mob| guy)?)$/u.test(words)) {
+    return true;
+  }
+  return hasSamne && /^(?:kaun|kon|koun|कौन)(?: khad[aei])?(?: hai| h)?$/u.test(words);
+}
+
+// Explicit screen/screenshot checks route directly to Vision without an extra LLM router hop.
+export function asksDirectScreenVision(q: Question) {
+  if (!q.actor.startsWith("m:")) return false;
+  const norm = normalizeIntentText(q.prompt).toLowerCase().replace(/[?!.,]+$/g, "").trim();
+  if (!norm || norm.length > 140) return false;
+  if (/\b(?:kese|kaise|kyu|kyun|why|how|chest|inventory|inv|coords?|coordinates?|tps|mspt|logs?|ping|blocks?)\b/i.test(norm)) {
+    return false;
+  }
+  return /\b(?:screen|screenshot)\b/i.test(norm) && /\b(?:dikh|dek[h]?|see|watch|look|show|bata|kya|paa?\s+rah|raha|rahi|clear)\b/i.test(norm);
 }
 
 export function renderEntity(raw: string, job: Query, mine = true) {
