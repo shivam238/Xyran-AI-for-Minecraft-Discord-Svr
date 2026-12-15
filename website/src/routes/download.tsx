@@ -13,6 +13,7 @@ import {
   resolveDownload,
   type Release,
 } from "../data/product";
+import { CATALOG_META, MC_TARGETS } from "../data/compatibility";
 
 const releaseQuery = queryOptions({
   queryKey: ["github-release"],
@@ -33,19 +34,33 @@ const releaseQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/download")({
-  validateSearch: z.object({ platform: z.string().optional() }),
+  validateSearch: z.object({
+    platform: z.string().optional(),
+    mc: z.string().optional(),
+  }),
   head: () =>
     pageMeta(
       "Download Xyran AI",
-      "Download Xyran AI — Minecraft Community Edition setup packages for Windows or Linux and the optional Fabric 26.3 Player Vision sharing mod.",
+      "Download Xyran AI — Minecraft Community Edition setup packages for Windows or Linux and version-specific Paper Bridge & Fabric Player Vision downloads (26.x, 1.21.x, 1.20.1).",
       "/download",
     ),
   component: DownloadPage,
 });
 
+function statusLabel(status: string): string {
+  if (status === "supported") return "Supported";
+  if (status === "experimental") return "Experimental";
+  if (status === "planned") return "Planned";
+  return "Unsupported";
+}
+
 function DownloadPage() {
-  const { platform } = Route.useSearch();
+  const { platform, mc } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const selectedTarget =
+    MC_TARGETS.find((t) => t.mcVersion === mc) ??
+    MC_TARGETS.find((t) => t.mcVersion === CATALOG_META.defaultTarget) ??
+    MC_TARGETS[0]!;
   // Static hosting serves identical HTML for all operating systems and query strings.
   const hydrated = useHydrated();
   const { data, isPending } = useQuery({ ...releaseQuery, enabled: hydrated });
@@ -135,12 +150,59 @@ function DownloadPage() {
         </div>
       )}
 
+      <div className="info-banner" role="group" aria-label="Minecraft version selector">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            width: "100%",
+          }}
+        >
+          <div>
+            <strong>Minecraft Version:</strong> {selectedTarget.mcVersion} (Protocol{" "}
+            {selectedTarget.mcProtocol} · Java {selectedTarget.javaMin}+ ·{" "}
+            {statusLabel(selectedTarget.serverStatus)})
+          </div>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <span>Select target:</span>
+            <select
+              aria-label="Minecraft target version"
+              value={selectedTarget.mcVersion}
+              onChange={(e) =>
+                navigate({
+                  search: { platform, mc: e.target.value },
+                  replace: true,
+                  resetScroll: false,
+                })
+              }
+              style={{
+                padding: "6px 10px",
+                borderRadius: 8,
+                border: "1px solid var(--border, #d4dce6)",
+                background: "var(--surface, #ffffff)",
+                color: "inherit",
+                font: "inherit",
+              }}
+            >
+              {MC_TARGETS.map((t) => (
+                <option key={t.mcVersion} value={t.mcVersion}>
+                  Minecraft {t.mcVersion} ({statusLabel(t.serverStatus)})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+
       <div className="download-grid">
         <section className="page-panel">
           <span className="eyebrow">FOR SERVER OWNERS</span>
           <h2>Set up your server</h2>
           <p>
-            Paper 26.3 · Java 25+ ·{" "}
+            Paper {selectedTarget.mcVersion} · Java {selectedTarget.serverJavaMin}+ ·{" "}
             {chosen === "Linux" ? "Linux x64 (GLIBC 2.38+)" : "Windows 10/11 x64"}
           </p>
 
@@ -157,7 +219,11 @@ function DownloadPage() {
                 aria-pressed={chosen === p}
                 className={chosen === p ? "active" : ""}
                 onClick={() =>
-                  navigate({ search: { platform: p }, replace: true, resetScroll: false })
+                  navigate({
+                    search: { platform: p, mc: selectedTarget.mcVersion },
+                    replace: true,
+                    resetScroll: false,
+                  })
                 }
               >
                 <Icon size={14} />
@@ -171,13 +237,16 @@ function DownloadPage() {
             <summary>Other {chosen} downloads</summary>
             {serverFiles.slice(1).map(([label, file]) => renderDownloadRow(label, file))}
           </details>
-          <details className="download-options">
-            <summary>Manual server bridge</summary>
+          <details className="download-options" key={`bridge-${selectedTarget.mcVersion}`}>
+            <summary>Manual server bridge ({selectedTarget.mcVersion})</summary>
             <p>
-              The wizard installs this plugin for you. Download it separately only for manual
-              updates.
+              The universal wizard auto-detects your Paper version and installs the matching Bridge
+              automatically. Download manually only for headless updates.
             </p>
-            {renderDownloadRow("Xyran Bridge for Paper 26.3", "XyranBridge.jar")}
+            {renderDownloadRow(
+              `Xyran Bridge for Paper ${selectedTarget.mcVersion}`,
+              selectedTarget.bridgeJar,
+            )}
           </details>
 
           <p style={{ marginTop: 16 }}>
@@ -194,12 +263,19 @@ function DownloadPage() {
             capture.
           </p>
 
-          {renderDownloadRow("Player Vision mod", "XyranSharing.jar")}
-          <h3>What you’ll need</h3>
+          {renderDownloadRow(
+            `Player Vision mod (${selectedTarget.mcVersion})`,
+            selectedTarget.sharingJar,
+          )}
+          <h3>What you’ll need for {selectedTarget.mcVersion}</h3>
           <ul>
-            <li>Minecraft Java 26.3</li>
-            <li>Fabric Loader 0.19.0 or newer</li>
-            <li>Fabric API for Minecraft 26.3</li>
+            <li>Minecraft Java {selectedTarget.mcVersion} (Java {selectedTarget.clientJavaMin}+)</li>
+            <li>Fabric Loader {selectedTarget.fabricLoaderMin} or newer</li>
+            <li>Fabric API {selectedTarget.fabricApiVersion}</li>
+            <li>
+              Status: <strong>{statusLabel(selectedTarget.clientStatus)}</strong> (verification:{" "}
+              {selectedTarget.clientVerification.replace(/_/g, " ")})
+            </li>
           </ul>
 
           <Link
@@ -212,6 +288,52 @@ function DownloadPage() {
           </Link>
         </section>
       </div>
+
+      <section className="page-panel">
+        <span className="eyebrow">MULTI-VERSION CATALOG</span>
+        <h2>Supported Minecraft versions</h2>
+        <p>
+          Generated directly from Xyran’s verified compatibility catalog. Paper servers use one
+          matching <code>XyranBridge</code> plugin plus ViaVersion / ViaBackwards for cross-version
+          players; Fabric players install <code>XyranSharing</code> matching their own client
+          version.
+        </p>
+        <div style={{ overflowX: "auto", marginTop: 14 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.94rem" }}>
+            <thead>
+              <tr style={{ textAlign: "left", borderBottom: "1px solid var(--border, #d4dce6)" }}>
+                <th style={{ padding: "8px 10px" }}>Minecraft</th>
+                <th style={{ padding: "8px 10px" }}>Protocol</th>
+                <th style={{ padding: "8px 10px" }}>Java</th>
+                <th style={{ padding: "8px 10px" }}>Paper Bridge</th>
+                <th style={{ padding: "8px 10px" }}>Fabric Sharing</th>
+                <th style={{ padding: "8px 10px" }}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {MC_TARGETS.map((t) => (
+                <tr
+                  key={t.mcVersion}
+                  style={{ borderBottom: "1px solid var(--border-subtle, #e8edf3)" }}
+                >
+                  <td style={{ padding: "8px 10px", fontWeight: 600 }}>{t.mcVersion}</td>
+                  <td style={{ padding: "8px 10px" }}>{t.mcProtocol}</td>
+                  <td style={{ padding: "8px 10px" }}>Java {t.javaMin}+</td>
+                  <td style={{ padding: "8px 10px" }}>
+                    <code>{t.bridgeJar}</code>
+                  </td>
+                  <td style={{ padding: "8px 10px" }}>
+                    <code>{t.sharingJar}</code>
+                  </td>
+                  <td style={{ padding: "8px 10px" }}>
+                    {statusLabel(t.serverStatus)} ({t.serverVerification.replace(/_/g, " ")})
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section className="page-panel">
         <h2>

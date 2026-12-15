@@ -1,4 +1,4 @@
-# Build & Release Guide
+# Xyran AI — Minecraft Community Edition Build & Release Guide
 
 ## Local Source & Reproducible Builds
 - **Worker bundle**: Run `npm ci` in `worker/`, `npm test`, and `bash release-tools/build-worker.sh` from the repository root to produce `dist/worker.mjs`.

@@ -1,4 +1,4 @@
-"""Minimal vector outline icons and rounded-shape drawing primitives for Xyran Setup."""
+"""Minimal vector outline icons and rounded-shape drawing primitives for Xyran AI."""
 from __future__ import annotations
 
 import struct

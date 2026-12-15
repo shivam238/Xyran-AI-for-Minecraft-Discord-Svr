@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Build all supported XyranBridge and XyranSharing targets, stage into dist/, update digests, and verify."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from compatibility import catalog as compat_catalog  # noqa: E402
+
+
+def _slug(mc_version: str) -> str:
+    return "v" + mc_version.replace(".", "_")
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build all supported Xyran multi-version artifacts.")
+    parser.add_argument("--server-only", action="store_true", help="Build all XyranBridge plugins only")
+    parser.add_argument("--client-only", action="store_true", help="Build all XyranSharing mods only")
+    parser.add_argument("--skip-worker", action="store_true", help="Skip building dist/worker.mjs")
+    parser.add_argument("--skip-verify", action="store_true", help="Skip post-build verification")
+    args = parser.parse_args()
+
+    if args.server_only and args.client_only:
+        print("Cannot combine --server-only and --client-only", file=sys.stderr)
+        return 2
+
+    cat = compat_catalog.load_versions_catalog()
+    targets = list(cat.get("target_order") or [])
+    default_target = str(cat.get("default_target") or "26.3")
+
+    if not args.skip_worker and not args.server_only and not args.client_only:
+        print("+ bash release-tools/build-worker.sh", flush=True)
+        wproc = subprocess.run(["bash", str(ROOT / "release-tools/build-worker.sh")], cwd=str(ROOT))
+        if wproc.returncode != 0:
+            return wproc.returncode
+
+    tasks = [":minecraft-common:check"]
+    for ver in targets:
+        slug = _slug(ver)
+        if not args.client_only:
+            tasks.append(f":minecraft-bridge:{slug}:build")
+        if not args.server_only:
+            tasks.append(f":minecraft-client:{slug}:build")
+
+    cmd = ["gradle", *tasks, "--no-daemon"]
+    print("+", " ".join(cmd), flush=True)
+    proc = subprocess.run(cmd, cwd=str(ROOT))
+    if proc.returncode != 0:
+        return proc.returncode
+
+    dist_dir = ROOT / "dist"
+    dist_dir.mkdir(parents=True, exist_ok=True)
+    versions_data = json.loads((ROOT / "compatibility/versions.json").read_text("utf-8"))
+
+    for ver in targets:
+        if not args.client_only:
+            src = ROOT / "minecraft-bridge" / "versions" / ver / "build" / "libs" / f"XyranBridge-{ver}.jar"
+            if not src.is_file():
+                print(f"Missing bridge artifact: {src}", file=sys.stderr)
+                return 3
+            dst = dist_dir / src.name
+            shutil.copy2(src, dst)
+            digest = _sha256(dst)
+            versions_data["versions"][ver]["server"]["sha256"] = digest
+            if ver == default_target:
+                shutil.copy2(src, dist_dir / "XyranBridge.jar")
+
+        if not args.server_only:
+            src = ROOT / "minecraft-client" / "versions" / ver / "build" / "libs" / f"XyranSharing-{ver}.jar"
+            if not src.is_file():
+                print(f"Missing client artifact: {src}", file=sys.stderr)
+                return 3
+            dst = dist_dir / src.name
+            shutil.copy2(src, dst)
+            digest = _sha256(dst)
+            versions_data["versions"][ver]["client"]["sha256"] = digest
+            if ver == default_target:
+                shutil.copy2(src, dist_dir / "XyranSharing.jar")
+
+    (ROOT / "compatibility/versions.json").write_text(
+        json.dumps(versions_data, indent=2) + "\n", encoding="utf-8"
+    )
+    compat_catalog.refresh_catalog_artifacts(dist_dir=dist_dir)
+
+    # Refresh dist/SHA256SUMS cleanly for all present release artifacts
+    sum_lines = []
+    for item in sorted(dist_dir.iterdir()):
+        if item.is_file() and item.name != "SHA256SUMS" and not item.name.endswith(".sig"):
+            sum_lines.append(f"{_sha256(item)}  {item.name}")
+    (dist_dir / "SHA256SUMS").write_text("\n".join(sum_lines) + "\n", encoding="utf-8")
+
+    if not args.skip_verify:
+        vproc = subprocess.run([sys.executable, str(ROOT / "release-tools/verify-artifacts")], cwd=str(ROOT))
+        if vproc.returncode != 0:
+            return vproc.returncode
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

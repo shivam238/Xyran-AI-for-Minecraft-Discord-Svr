@@ -20,13 +20,14 @@ done
 WORK="$ROOT/.build/pyinstaller"
 STAGE="$ROOT/.build/pyinstaller-stage"
 rm -rf "$WORK" "$STAGE"
-mkdir -p "$WORK" "$STAGE/dist" "$STAGE/deployment" "$STAGE/updater"
+mkdir -p "$WORK" "$STAGE/dist" "$STAGE/deployment" "$STAGE/updater" "$STAGE/compatibility"
 
 cp dist/worker.mjs dist/XyranBridge.jar dist/XyranSharing.jar "$STAGE/dist/"
 cp deployment/controller.py deployment/preset.json deployment/protection.json "$STAGE/deployment/"
 touch "$STAGE/deployment/__init__.py"
 cp updater/release.py "$STAGE/updater/"
 touch "$STAGE/updater/__init__.py"
+cp -r compatibility/*.py compatibility/versions.json compatibility/dependencies compatibility/test-matrix "$STAGE/compatibility/"
 
 "$PYINSTALLER_BIN" \
   --noconfirm \
@@ -41,11 +42,13 @@ touch "$STAGE/updater/__init__.py"
   --paths "$ROOT" \
   --add-data "$STAGE/deployment:deployment" \
   --add-data "$STAGE/updater:updater" \
+  --add-data "$STAGE/compatibility:compatibility" \
   --add-data "$STAGE/dist:dist" \
   --hidden-import yaml \
   --hidden-import cryptography \
   --hidden-import deployment.controller \
   --hidden-import updater.release \
+  --collect-submodules compatibility \
   --collect-submodules installer \
   "$ROOT/installer/app.py"
 
@@ -54,8 +57,8 @@ rm -rf "$WORK" "$STAGE"
 (
   cd "$ROOT/dist"
   : > SHA256SUMS
-  for art in XyranBridge.jar XyranSharing.jar worker.mjs Xyran-Setup-linux-x64 Xyran-Setup-Windows.zip Xyran-Setup-Linux.tar.gz; do
-    if [ -f "$art" ]; then
+  for art in $(ls -1 | sort); do
+    if [ -f "$art" ] && [ "$art" != "SHA256SUMS" ] && [[ "$art" != *.sig ]]; then
       sha256sum "$art" >> SHA256SUMS
     fi
   done

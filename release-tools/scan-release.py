@@ -41,6 +41,7 @@ FORBIDDEN_FILENAMES = {
 }
 
 SCAN_DIRS = (
+    "compatibility",
     "deployment",
     "dist",
     "docs",
@@ -48,6 +49,7 @@ SCAN_DIRS = (
     "installer",
     "minecraft-bridge",
     "minecraft-client",
+    "minecraft-common",
     "release-tools",
     "tests",
     "updater",

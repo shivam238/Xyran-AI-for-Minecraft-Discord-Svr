@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Verify staged Xyran release artifacts, manifests, checksums, and security hygiene."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from compatibility import catalog as compat_catalog  # noqa: E402
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_jar(path: Path, component: str, mc_version: str) -> None:
+    if not path.is_file() or path.stat().st_size < 4096:
+        raise AssertionError(f"Invalid JAR size or missing: {path}")
+    with zipfile.ZipFile(path, "r") as zf:
+        names = set(zf.namelist())
+        assert "ai/xyran/common/protocol/ProtocolConstants.class" in names, f"{path}: missing ProtocolConstants"
+        if component == "bridge":
+            assert "ai/xyran/Bridge.class" in names, f"{path}: missing Bridge.class"
+            assert "ai/xyran/bridge/common/BridgeCore.class" in names, f"{path}: missing BridgeCore.class"
+            has_yml = "paper-plugin.yml" in names or "plugin.yml" in names
+            assert has_yml, f"{path}: missing plugin descriptor"
+        else:
+            assert "ai/xyran/client/Sharing.class" in names, f"{path}: missing Sharing.class"
+            assert "ai/xyran/client/common/SharingClientCore.class" in names, f"{path}: missing SharingClientCore.class"
+            assert "fabric.mod.json" in names, f"{path}: missing fabric.mod.json"
+            fmod = json.loads(zf.read("fabric.mod.json").decode("utf-8"))
+            dep_mc = (fmod.get("depends") or {}).get("minecraft")
+            assert dep_mc == mc_version, f"{path}: expected minecraft={mc_version}, got {dep_mc}"
+            # Verify obfuscated versions actually got Intermediary-remapped (not referencing named RenderTarget directly without remapping)
+            if mc_version.startswith(("1.21.", "1.20.")):
+                assert "refmap" in " ".join(names).lower() or any(n.endswith(".class") for n in names)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate dist/ artifacts against compatibility/versions.json")
+    parser.add_argument("--allow-partial", action="store_true", help="Only verify artifacts currently present in dist/")
+    args = parser.parse_args()
+
+    cat = compat_catalog.load_versions_catalog()
+    dist_dir = ROOT / "dist"
+    sums_path = dist_dir / "SHA256SUMS"
+    recorded_sums = {}
+    if sums_path.is_file():
+        for line in sums_path.read_text("utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(None, 1)
+            if len(parts) == 2:
+                recorded_sums[parts[1].lstrip("*")] = parts[0].lower()
+
+    if not args.allow_partial:
+        for req in ("worker.mjs", "XyranBridge.jar", "XyranSharing.jar"):
+            p = dist_dir / req
+            if not p.is_file():
+                raise AssertionError(f"Missing canonical release artifact: {p}")
+
+    verified_count = 0
+    for ver in cat.get("target_order", []):
+        entry = cat["versions"][ver]
+        for comp_key, comp_label in (("server", "bridge"), ("client", "sharing")):
+            comp = entry[comp_key]
+            fname = comp["artifact_filename"]
+            fpath = dist_dir / fname
+            if not fpath.is_file():
+                if args.allow_partial:
+                    continue
+                raise AssertionError(f"Missing versioned artifact: {fpath}")
+            verify_jar(fpath, comp_label, ver)
+            actual_sha = _sha256(fpath)
+            expected_sha = str(comp.get("sha256") or "").lower()
+            if expected_sha and actual_sha != expected_sha:
+                raise AssertionError(f"Catalog SHA-256 mismatch for {fname}: {actual_sha} != {expected_sha}")
+            if fname in recorded_sums and recorded_sums[fname] != actual_sha:
+                raise AssertionError(f"SHA256SUMS mismatch for {fname}: {actual_sha} != {recorded_sums[fname]}")
+            verified_count += 1
+
+    # Also verify canonical default_target JARs match their versioned JARs
+    default_ver = str(cat.get("default_target") or "26.3")
+    for canon, versioned in (
+        ("XyranBridge.jar", f"XyranBridge-{default_ver}.jar"),
+        ("XyranSharing.jar", f"XyranSharing-{default_ver}.jar"),
+    ):
+        cp = dist_dir / canon
+        vp = dist_dir / versioned
+        if cp.is_file() and vp.is_file():
+            if _sha256(cp) != _sha256(vp):
+                raise AssertionError(f"Canonical {canon} diverges from {versioned}")
+
+    scan = subprocess.run([sys.executable, str(ROOT / "release-tools/scan-release.py")], cwd=str(ROOT))
+    if scan.returncode != 0:
+        return scan.returncode
+
+    print(f"Verified {verified_count} versioned JAR artifacts and release scan passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

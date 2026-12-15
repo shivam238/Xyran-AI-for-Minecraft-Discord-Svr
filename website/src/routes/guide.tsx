@@ -56,8 +56,8 @@ function Guide() {
           <span>More adventure.</span>
         </h1>
         <p>
-          Friendly instructions for setting up Minecraft Paper 26.3, Cloudflare, and Discord. Never
-          enter tokens or API keys on this website.
+          Friendly instructions for setting up Minecraft Paper (26.x, 1.21.x, 1.20.1), Cloudflare,
+          and Discord. Never enter tokens or API keys on this website.
         </p>
       </div>
 
@@ -124,7 +124,10 @@ function Guide() {
                     <li>Discord server with two separate Discord bot applications</li>
                     <li>Personal Cloudflare account and internet connection</li>
                   </ul>
-                  <CopyCommand command="java -version" label="Check Java 25+ in your terminal" />
+                  <CopyCommand
+                    command="java -version"
+                    label="Check Java (25+ for 26.x, 21+ for 1.21.x, 17+ for 1.20.1)"
+                  />
                   <p className="info-banner">{requirements.linux}</p>
                 </>
               )}
@@ -235,7 +238,7 @@ function Guide() {
                 <>
                   <ol>
                     <li>Review your summary and click Install Xyran AI.</li>
-                    <li>Restart your Paper 26.3 server manually when setup finishes.</li>
+                    <li>Restart your Paper server manually when setup finishes.</li>
                     <li>Run /xyran in-game to confirm the Worker bridge is online.</li>
                     <li>Send a message mentioning xyran in chat or your linked Discord channel.</li>
                   </ol>
@@ -272,9 +275,10 @@ function Guide() {
               {step === 1 && (
                 <>
                   <p>
-                    Drop <code>XyranSharing.jar</code> and compatible Fabric API into your Fabric
-                    26.3 client’s <code>mods/</code> folder (or use{" "}
-                    <strong>Add Vision Mod for Players</strong> inside the setup wizard).
+                    Drop the matching <code>XyranSharing-&lt;version&gt;.jar</code> (or universal installer
+                    selection) and compatible Fabric API into your Fabric client’s{" "}
+                    <code>mods/</code> folder (or use <strong>Add Vision Mod for Players</strong>{" "}
+                    inside the setup wizard).
                   </p>
                   <Link to="/download" className="button primary" style={{ marginTop: 16 }}>
                     Download XyranSharing.jar <ArrowRight size={15} />

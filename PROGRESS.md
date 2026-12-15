@@ -1,4 +1,4 @@
-# Xyran Community Implementation Progress • 14 December 2026
+# Xyran AI — Minecraft Community Edition Implementation Progress • 14 December 2026
 
 > Keep `.build/` and personal local configs out of git commits and release packages.
 

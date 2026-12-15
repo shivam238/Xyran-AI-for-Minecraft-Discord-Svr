@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "gradle": {
+    "version": "9.9.0",
+    "fabric_loom": "1.20.1",
+    "fabric_loom_remap": "1.20.1",
+    "foojay_resolver": "1.0.0"
+  },
+  "fabric_loader": {
+    "pinned": "0.20.1",
+    "min_26_x": "0.19.0",
+    "min_1_21_x": "0.16.0",
+    "min_1_20_1": "0.16.0"
+  },
+  "gson": {
+    "group": "com.google.code.gson",
+    "name": "gson",
+    "version": "2.11.0"
+  },
+  "translators": {
+    "viaversion": {
+      "project_id": "P1OZGk5p",
+      "version": "5.13.0",
+      "filename": "ViaVersion-5.13.0.jar",
+      "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/pUWEudRB/ViaVersion-5.13.0.jar",
+      "sha512": "9d43d3664a01412a8013b227f5e2df8b0d52c13028ed527fc246ab2805a53b37afa51257dd9df92ae6a4905c6330c27cc4526bc526457f5378bb5ddbd311e636",
+      "java_min": 17
+    },
+    "viabackwards": {
+      "project_id": "NpvuJQoq",
+      "version": "5.13.0",
+      "filename": "ViaBackwards-5.13.0.jar",
+      "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/LXAcsvtV/ViaBackwards-5.13.0.jar",
+      "sha512": "d4eafb0f69c1d342dc88b56779526faf92c0873ed801b5d87f342d62eab3eecf81c4e658650a9ddd61e2854a0f8480675b1b7c7ca70d66e145fb7addb8a269d8",
+      "java_min": 17
+    }
+  },
+  "discordsrv": {
+    "version": "1.30.5",
+    "filename": "DiscordSRV-Build-1.30.5.jar",
+    "url": "https://github.com/DiscordSRV/DiscordSRV/releases/download/v1.30.5/DiscordSRV-Build-1.30.5.jar",
+    "sha256": "ef2fa1f2eb146c7c77412b7190a7dd33f1fc91282683fe45407739554c8aefef"
+  },
+  "targets": {
+    "26.3": {
+      "mc_protocol": 777,
+      "family": "26.x",
+      "unobfuscated": true,
+      "client_java": 25,
+      "server_java": 25,
+      "loom_plugin": "net.fabricmc.fabric-loom",
+      "mappings": null,
+      "fabric_loader": "0.20.1",
+      "fabric_api": {
+        "version": "0.169.4+26.3",
+        "filename": "fabric-api-0.169.4+26.3.jar",
+        "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/wlxCP3za/fabric-api-0.169.4%2B26.3.jar",
+        "sha512": "a6ac1670aedadd2abd16c50f96f9df762c4ad91755beadebac0e7f7b4fe000ddcb36b166825e10ba1b4049ec2547facc15320d03c7d8303768a7f2cf3af83f6f"
+      },
+      "paper": {
+        "api": "io.papermc.paper:paper-api:26.3.build.277-stable",
+        "api_version": "26.3",
+        "build": 277,
+        "filename": "paper-26.3-277.jar",
+        "url": "https://fill-data.papermc.io/v1/objects/7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425/paper-26.3-277.jar",
+        "sha256": "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
+      }
+    },
+    "26.2": {
+      "mc_protocol": 776,
+      "family": "26.x",
+      "unobfuscated": true,
+      "client_java": 25,
+      "server_java": 25,
+      "loom_plugin": "net.fabricmc.fabric-loom",
+      "mappings": null,
+      "fabric_loader": "0.20.1",
+      "fabric_api": {
+        "version": "0.161.2+26.2",
+        "filename": "fabric-api-0.161.2+26.2.jar",
+        "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/DObWGuFb/fabric-api-0.161.2%2B26.2.jar",
+        "sha512": "65591eb493e3061a1b1a626ccd97af6f40cf7d5884eea1a7ec98200b026028090ab9b922ad1f4287a1e4ada213979f928467dc474ad70e655c1a48ef462f8271"
+      },
+      "paper": {
+        "api": "io.papermc.paper:paper-api:26.2.build.135-stable",
+        "api_version": "26.2",
+        "build": 135,
+        "filename": "paper-26.2-135.jar",
+        "url": "https://fill-data.papermc.io/v1/objects/ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1/paper-26.2-135.jar",
+        "sha256": "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1"
+      }
+    },
+    "26.1.2": {
+      "mc_protocol": 775,
+      "family": "26.x",
+      "unobfuscated": true,
+      "client_java": 25,
+      "server_java": 25,
+      "loom_plugin": "net.fabricmc.fabric-loom",
+      "mappings": null,
+      "fabric_loader": "0.20.1",
+      "fabric_api": {
+        "version": "0.155.5+26.1.2",
+        "filename": "fabric-api-0.155.5+26.1.2.jar",
+        "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/eWibLX0f/fabric-api-0.155.5%2B26.1.2.jar",
+        "sha512": "297dca1f8aa84856cf828704da4507c538d2d81242b28ccac75729de72a4fcbd0bde724e8909d4fb95b47311a17fa391d1e81112594af25bfa1093801c78a6ff"
+      },
+      "paper": {
+        "api": "io.papermc.paper:paper-api:26.1.2.build.74-stable",
+        "api_version": "26.1.2",
+        "build": 74,
+        "filename": "paper-26.1.2-74.jar",
+        "url": "https://fill-data.papermc.io/v1/objects/1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7/paper-26.1.2-74.jar",
+        "sha256": "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7"
+      }
+    },
+    "1.21.11": {
+      "mc_protocol": 774,
+      "family": "1.21.x",
+      "unobfuscated": false,
+      "client_java": 21,
+      "server_java": 21,
+      "loom_plugin": "net.fabricmc.fabric-loom-remap",
+      "mappings": "officialMojangMappings",
+      "fabric_loader": "0.20.1",
+      "fabric_api": {
+        "version": "0.141.7+1.21.11",
+        "filename": "fabric-api-0.141.7+1.21.11.jar",
+        "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
+        "sha512": "23758d496268e905b228311dd61fe1c5409323f5ae703d618bce47f50553d1bd882aec218a831079ebf98702646a5f1e12a2c50746a6a1e04c0ddccd8f267487"
+      },
+      "paper": {
+        "api": "io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT",
+        "api_version": "1.21.11",
+        "build": 133,
+        "filename": "paper-1.21.11-133.jar",
+        "url": "https://fill-data.papermc.io/v1/objects/2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1/paper-1.21.11-133.jar",
+        "sha256": "2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1"
+      }
+    },
+    "1.21.8": {
+      "mc_protocol": 772,
+      "family": "1.21.x",
+      "unobfuscated": false,
+      "client_java": 21,
+      "server_java": 21,
+      "loom_plugin": "net.fabricmc.fabric-loom-remap",
+      "mappings": "officialMojangMappings",
+      "fabric_loader": "0.20.1",
+      "fabric_api": {
+        "version": "0.136.1+1.21.8",
+        "filename": "fabric-api-0.136.1+1.21.8.jar",
+        "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/g58ofrov/fabric-api-0.136.1%2B1.21.8.jar",
+        "sha512": "eb1a6b5fc9912c68409493f10f43c3b61adda1d789ede9c83b16d0a95a2eb96bd630472866e163960479eb1b4d1196d09ade5aadc9da62624e800640c706c4a9"
+      },
+      "paper": {
+        "api": "io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT",
+        "api_version": "1.21.8",
+        "build": 60,
+        "filename": "paper-1.21.8-60.jar",
+        "url": "https://fill-data.papermc.io/v1/objects/8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e/paper-1.21.8-60.jar",
+        "sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e"
+      }
+    },
+    "1.21.4": {
+      "mc_protocol": 769,
+      "family": "1.21.x",
+      "unobfuscated": false,
+      "client_java": 21,
+      "server_java": 21,
+      "loom_plugin": "net.fabricmc.fabric-loom-remap",
+      "mappings": "officialMojangMappings",
+      "fabric_loader": "0.20.1",
+      "fabric_api": {
+        "version": "0.119.4+1.21.4",
+        "filename": "fabric-api-0.119.4+1.21.4.jar",
+        "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/p96k10UR/fabric-api-0.119.4%2B1.21.4.jar",
+        "sha512": "16b679f6a42549ca3b6bc147de710b2c8ba2d5e4661ed88df22782c05a4a5f6c1163d7b13867687ed91acde0fdfe5a5037d05662431c946865b58396284e7ee7"
+      },
+      "paper": {
+        "api": "io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT",
+        "api_version": "1.21.4",
+        "build": 232,
+        "filename": "paper-1.21.4-232.jar",
+        "url": "https://fill-data.papermc.io/v1/objects/5ee4f542f628a14c644410b08c94ea42e772ef4d29fe92973636b6813d4eaffc/paper-1.21.4-232.jar",
+        "sha256": "5ee4f542f628a14c644410b08c94ea42e772ef4d29fe92973636b6813d4eaffc"
+      }
+    },
+    "1.21.1": {
+      "mc_protocol": 767,
+      "family": "1.21.x",
+      "unobfuscated": false,
+      "client_java": 21,
+      "server_java": 21,
+      "loom_plugin": "net.fabricmc.fabric-loom-remap",
+      "mappings": "officialMojangMappings",
+      "fabric_loader": "0.20.1",
+      "fabric_api": {
+        "version": "0.116.19+1.21.1",
+        "filename": "fabric-api-0.116.19+1.21.1.jar",
+        "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/xAFIszFy/fabric-api-0.116.19%2B1.21.1.jar",
+        "sha512": "f63299c1af20f56938b34cfdd800dceb867906cd02c4c9ff05181c5f2bf4b4511febe4e0ff47541ed22684db560974b4de93952c11cc5ea77165a7c614f26b82"
+      },
+      "paper": {
+        "api": "io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT",
+        "api_version": "1.21.1",
+        "build": 133,
+        "filename": "paper-1.21.1-133.jar",
+        "url": "https://fill-data.papermc.io/v1/objects/39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9/paper-1.21.1-133.jar",
+        "sha256": "39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9"
+      }
+    },
+    "1.20.1": {
+      "mc_protocol": 763,
+      "family": "1.20.x",
+      "unobfuscated": false,
+      "client_java": 17,
+      "server_java": 17,
+      "loom_plugin": "net.fabricmc.fabric-loom-remap",
+      "mappings": "officialMojangMappings",
+      "fabric_loader": "0.20.1",
+      "fabric_api": {
+        "version": "0.92.13+1.20.1",
+        "filename": "fabric-api-0.92.13+1.20.1.jar",
+        "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/yrEIcolH/fabric-api-0.92.13%2B1.20.1.jar",
+        "sha512": "fbb0b2f252a5495a65a14f0a12ae850584b0504b0690aaf10442a22c518e1563456605b892889f334ac3b5c78d215c70ddb50483a463f59682689ad8997bf3ff"
+      },
+      "paper": {
+        "api": "io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT",
+        "api_version": "1.20.1",
+        "build": 196,
+        "filename": "paper-1.20.1-196.jar",
+        "url": "https://fill-data.papermc.io/v1/objects/234a9b32098100c6fc116664d64e36ccdb58b5b649af0f80bcccb08b0255eaea/paper-1.20.1-196.jar",
+        "sha256": "234a9b32098100c6fc116664d64e36ccdb58b5b649af0f80bcccb08b0255eaea"
+      }
+    }
+  }
+}

@@ -1,0 +1,1426 @@
+{
+  "schema_version": 1,
+  "total_pairs": 64,
+  "pairs": [
+    {
+      "server_version": "26.3",
+      "client_version": "26.3",
+      "server_protocol": 777,
+      "client_protocol": 777,
+      "direction": "native",
+      "translator_plugins": [],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "baseline_verified",
+        "queries": "baseline_verified",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.3 booted with XyranBridge-26.3.jar; 26.3 protocol (777) native logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.3",
+      "client_version": "26.2",
+      "server_protocol": 777,
+      "client_protocol": 776,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.3 booted with XyranBridge-26.3.jar; 26.2 protocol (776) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.3",
+      "client_version": "26.1.2",
+      "server_protocol": 777,
+      "client_protocol": 775,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.3 booted with XyranBridge-26.3.jar; 26.1.2 protocol (775) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.3",
+      "client_version": "1.21.11",
+      "server_protocol": 777,
+      "client_protocol": 774,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.3 booted with XyranBridge-26.3.jar; 1.21.11 protocol (774) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.3",
+      "client_version": "1.21.8",
+      "server_protocol": 777,
+      "client_protocol": 772,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.3 booted with XyranBridge-26.3.jar; 1.21.8 protocol (772) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.3",
+      "client_version": "1.21.4",
+      "server_protocol": 777,
+      "client_protocol": 769,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.3 booted with XyranBridge-26.3.jar; 1.21.4 protocol (769) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.3",
+      "client_version": "1.21.1",
+      "server_protocol": 777,
+      "client_protocol": 767,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.3 booted with XyranBridge-26.3.jar; 1.21.1 protocol (767) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.3",
+      "client_version": "1.20.1",
+      "server_protocol": 777,
+      "client_protocol": 763,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.3 booted with XyranBridge-26.3.jar; 1.20.1 protocol (763) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.2",
+      "client_version": "26.3",
+      "server_protocol": 776,
+      "client_protocol": 777,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.2 booted with XyranBridge-26.2.jar; 26.3 protocol (777) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.2",
+      "client_version": "26.2",
+      "server_protocol": 776,
+      "client_protocol": 776,
+      "direction": "native",
+      "translator_plugins": [],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.2 booted with XyranBridge-26.2.jar; 26.2 protocol (776) native logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.2",
+      "client_version": "26.1.2",
+      "server_protocol": 776,
+      "client_protocol": 775,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.2 booted with XyranBridge-26.2.jar; 26.1.2 protocol (775) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.2",
+      "client_version": "1.21.11",
+      "server_protocol": 776,
+      "client_protocol": 774,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.2 booted with XyranBridge-26.2.jar; 1.21.11 protocol (774) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.2",
+      "client_version": "1.21.8",
+      "server_protocol": 776,
+      "client_protocol": 772,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.2 booted with XyranBridge-26.2.jar; 1.21.8 protocol (772) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.2",
+      "client_version": "1.21.4",
+      "server_protocol": 776,
+      "client_protocol": 769,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.2 booted with XyranBridge-26.2.jar; 1.21.4 protocol (769) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.2",
+      "client_version": "1.21.1",
+      "server_protocol": 776,
+      "client_protocol": 767,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.2 booted with XyranBridge-26.2.jar; 1.21.1 protocol (767) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.2",
+      "client_version": "1.20.1",
+      "server_protocol": 776,
+      "client_protocol": 763,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.2 booted with XyranBridge-26.2.jar; 1.20.1 protocol (763) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.1.2",
+      "client_version": "26.3",
+      "server_protocol": 775,
+      "client_protocol": 777,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.1.2 booted with XyranBridge-26.1.2.jar; 26.3 protocol (777) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.1.2",
+      "client_version": "26.2",
+      "server_protocol": 775,
+      "client_protocol": 776,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.1.2 booted with XyranBridge-26.1.2.jar; 26.2 protocol (776) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.1.2",
+      "client_version": "26.1.2",
+      "server_protocol": 775,
+      "client_protocol": 775,
+      "direction": "native",
+      "translator_plugins": [],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.1.2 booted with XyranBridge-26.1.2.jar; 26.1.2 protocol (775) native logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.1.2",
+      "client_version": "1.21.11",
+      "server_protocol": 775,
+      "client_protocol": 774,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.1.2 booted with XyranBridge-26.1.2.jar; 1.21.11 protocol (774) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.1.2",
+      "client_version": "1.21.8",
+      "server_protocol": 775,
+      "client_protocol": 772,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.1.2 booted with XyranBridge-26.1.2.jar; 1.21.8 protocol (772) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.1.2",
+      "client_version": "1.21.4",
+      "server_protocol": 775,
+      "client_protocol": 769,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.1.2 booted with XyranBridge-26.1.2.jar; 1.21.4 protocol (769) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.1.2",
+      "client_version": "1.21.1",
+      "server_protocol": 775,
+      "client_protocol": 767,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.1.2 booted with XyranBridge-26.1.2.jar; 1.21.1 protocol (767) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "26.1.2",
+      "client_version": "1.20.1",
+      "server_protocol": 775,
+      "client_protocol": 763,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 26.1.2 booted with XyranBridge-26.1.2.jar; 1.20.1 protocol (763) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.11",
+      "client_version": "26.3",
+      "server_protocol": 774,
+      "client_protocol": 777,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.11 booted with XyranBridge-1.21.11.jar; 26.3 protocol (777) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.11",
+      "client_version": "26.2",
+      "server_protocol": 774,
+      "client_protocol": 776,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.11 booted with XyranBridge-1.21.11.jar; 26.2 protocol (776) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.11",
+      "client_version": "26.1.2",
+      "server_protocol": 774,
+      "client_protocol": 775,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.11 booted with XyranBridge-1.21.11.jar; 26.1.2 protocol (775) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.11",
+      "client_version": "1.21.11",
+      "server_protocol": 774,
+      "client_protocol": 774,
+      "direction": "native",
+      "translator_plugins": [],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.11 booted with XyranBridge-1.21.11.jar; 1.21.11 protocol (774) native logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.11",
+      "client_version": "1.21.8",
+      "server_protocol": 774,
+      "client_protocol": 772,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.11 booted with XyranBridge-1.21.11.jar; 1.21.8 protocol (772) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.11",
+      "client_version": "1.21.4",
+      "server_protocol": 774,
+      "client_protocol": 769,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.11 booted with XyranBridge-1.21.11.jar; 1.21.4 protocol (769) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.11",
+      "client_version": "1.21.1",
+      "server_protocol": 774,
+      "client_protocol": 767,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.11 booted with XyranBridge-1.21.11.jar; 1.21.1 protocol (767) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.11",
+      "client_version": "1.20.1",
+      "server_protocol": 774,
+      "client_protocol": 763,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.11 booted with XyranBridge-1.21.11.jar; 1.20.1 protocol (763) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.8",
+      "client_version": "26.3",
+      "server_protocol": 772,
+      "client_protocol": 777,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.8 booted with XyranBridge-1.21.8.jar; 26.3 protocol (777) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.8",
+      "client_version": "26.2",
+      "server_protocol": 772,
+      "client_protocol": 776,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.8 booted with XyranBridge-1.21.8.jar; 26.2 protocol (776) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.8",
+      "client_version": "26.1.2",
+      "server_protocol": 772,
+      "client_protocol": 775,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.8 booted with XyranBridge-1.21.8.jar; 26.1.2 protocol (775) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.8",
+      "client_version": "1.21.11",
+      "server_protocol": 772,
+      "client_protocol": 774,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.8 booted with XyranBridge-1.21.8.jar; 1.21.11 protocol (774) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.8",
+      "client_version": "1.21.8",
+      "server_protocol": 772,
+      "client_protocol": 772,
+      "direction": "native",
+      "translator_plugins": [],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.8 booted with XyranBridge-1.21.8.jar; 1.21.8 protocol (772) native logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.8",
+      "client_version": "1.21.4",
+      "server_protocol": 772,
+      "client_protocol": 769,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.8 booted with XyranBridge-1.21.8.jar; 1.21.4 protocol (769) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.8",
+      "client_version": "1.21.1",
+      "server_protocol": 772,
+      "client_protocol": 767,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.8 booted with XyranBridge-1.21.8.jar; 1.21.1 protocol (767) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.8",
+      "client_version": "1.20.1",
+      "server_protocol": 772,
+      "client_protocol": 763,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.8 booted with XyranBridge-1.21.8.jar; 1.20.1 protocol (763) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.4",
+      "client_version": "26.3",
+      "server_protocol": 769,
+      "client_protocol": 777,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.4 booted with XyranBridge-1.21.4.jar; 26.3 protocol (777) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.4",
+      "client_version": "26.2",
+      "server_protocol": 769,
+      "client_protocol": 776,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.4 booted with XyranBridge-1.21.4.jar; 26.2 protocol (776) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.4",
+      "client_version": "26.1.2",
+      "server_protocol": 769,
+      "client_protocol": 775,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.4 booted with XyranBridge-1.21.4.jar; 26.1.2 protocol (775) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.4",
+      "client_version": "1.21.11",
+      "server_protocol": 769,
+      "client_protocol": 774,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.4 booted with XyranBridge-1.21.4.jar; 1.21.11 protocol (774) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.4",
+      "client_version": "1.21.8",
+      "server_protocol": 769,
+      "client_protocol": 772,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.4 booted with XyranBridge-1.21.4.jar; 1.21.8 protocol (772) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.4",
+      "client_version": "1.21.4",
+      "server_protocol": 769,
+      "client_protocol": 769,
+      "direction": "native",
+      "translator_plugins": [],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.4 booted with XyranBridge-1.21.4.jar; 1.21.4 protocol (769) native logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.4",
+      "client_version": "1.21.1",
+      "server_protocol": 769,
+      "client_protocol": 767,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.4 booted with XyranBridge-1.21.4.jar; 1.21.1 protocol (767) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.4",
+      "client_version": "1.20.1",
+      "server_protocol": 769,
+      "client_protocol": 763,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.4 booted with XyranBridge-1.21.4.jar; 1.20.1 protocol (763) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.1",
+      "client_version": "26.3",
+      "server_protocol": 767,
+      "client_protocol": 777,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.1 booted with XyranBridge-1.21.1.jar; 26.3 protocol (777) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.1",
+      "client_version": "26.2",
+      "server_protocol": 767,
+      "client_protocol": 776,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.1 booted with XyranBridge-1.21.1.jar; 26.2 protocol (776) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.1",
+      "client_version": "26.1.2",
+      "server_protocol": 767,
+      "client_protocol": 775,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.1 booted with XyranBridge-1.21.1.jar; 26.1.2 protocol (775) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.1",
+      "client_version": "1.21.11",
+      "server_protocol": 767,
+      "client_protocol": 774,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.1 booted with XyranBridge-1.21.1.jar; 1.21.11 protocol (774) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.1",
+      "client_version": "1.21.8",
+      "server_protocol": 767,
+      "client_protocol": 772,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.1 booted with XyranBridge-1.21.1.jar; 1.21.8 protocol (772) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.1",
+      "client_version": "1.21.4",
+      "server_protocol": 767,
+      "client_protocol": 769,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.1 booted with XyranBridge-1.21.1.jar; 1.21.4 protocol (769) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.1",
+      "client_version": "1.21.1",
+      "server_protocol": 767,
+      "client_protocol": 767,
+      "direction": "native",
+      "translator_plugins": [],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.1 booted with XyranBridge-1.21.1.jar; 1.21.1 protocol (767) native logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.21.1",
+      "client_version": "1.20.1",
+      "server_protocol": 767,
+      "client_protocol": 763,
+      "direction": "older_client_to_newer_server",
+      "translator_plugins": [
+        "ViaVersion",
+        "ViaBackwards"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.21.1 booted with XyranBridge-1.21.1.jar; 1.20.1 protocol (763) via ViaVersion + ViaBackwards logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.20.1",
+      "client_version": "26.3",
+      "server_protocol": 763,
+      "client_protocol": 777,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.20.1 booted with XyranBridge-1.20.1.jar; 26.3 protocol (777) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.20.1",
+      "client_version": "26.2",
+      "server_protocol": 763,
+      "client_protocol": 776,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.20.1 booted with XyranBridge-1.20.1.jar; 26.2 protocol (776) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.20.1",
+      "client_version": "26.1.2",
+      "server_protocol": 763,
+      "client_protocol": 775,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.20.1 booted with XyranBridge-1.20.1.jar; 26.1.2 protocol (775) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.20.1",
+      "client_version": "1.21.11",
+      "server_protocol": 763,
+      "client_protocol": 774,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.20.1 booted with XyranBridge-1.20.1.jar; 1.21.11 protocol (774) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.20.1",
+      "client_version": "1.21.8",
+      "server_protocol": 763,
+      "client_protocol": 772,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.20.1 booted with XyranBridge-1.20.1.jar; 1.21.8 protocol (772) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.20.1",
+      "client_version": "1.21.4",
+      "server_protocol": 763,
+      "client_protocol": 769,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.20.1 booted with XyranBridge-1.20.1.jar; 1.21.4 protocol (769) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.20.1",
+      "client_version": "1.21.1",
+      "server_protocol": 763,
+      "client_protocol": 767,
+      "direction": "newer_client_to_older_server",
+      "translator_plugins": [
+        "ViaVersion"
+      ],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.20.1 booted with XyranBridge-1.20.1.jar; 1.21.1 protocol (767) via ViaVersion logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    },
+    {
+      "server_version": "1.20.1",
+      "client_version": "1.20.1",
+      "server_protocol": 763,
+      "client_protocol": 763,
+      "direction": "native",
+      "translator_plugins": [],
+      "verification_status": "wire_verified",
+      "features": {
+        "server_load": "server_verified",
+        "client_load": "compiled_remapped",
+        "mc_join": "wire_verified",
+        "custom_payload": "wire_verified",
+        "chat": "planned",
+        "queries": "planned",
+        "vision": "planned",
+        "discord": "planned"
+      },
+      "notes": "Paper 1.20.1 booted with XyranBridge-1.20.1.jar; 1.20.1 protocol (763) native logged in, entered Play, and received signed xyran:vision_key HMAC offer."
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Reusable light-mode UI components for Xyran Setup."""
+"""Reusable light-mode UI components for Xyran AI."""
 from __future__ import annotations
 
 import tkinter as tk

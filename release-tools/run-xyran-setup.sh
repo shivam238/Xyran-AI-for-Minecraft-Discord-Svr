@@ -45,7 +45,7 @@ if [ -z "$PY_BIN" ] || ! "$PY_BIN" -c "import tkinter, venv, ensurepip" >/dev/nu
 fi
 
 if [ -z "$PY_BIN" ] || ! "$PY_BIN" -c "import tkinter" >/dev/null 2>&1; then
-  echo "ERROR: Python 3.10+ with Tkinter is required to launch Xyran Setup." >&2
+  echo "ERROR: Python 3.10+ with Tkinter is required to launch Xyran AI Setup." >&2
   echo "Run: $(install_pkg_hint)" >&2
   exit 1
 fi

@@ -41,11 +41,17 @@ def _resolve_root() -> Tuple[Path, Path]:
 
 
 ROOT, BUNDLE = _resolve_root()
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from compatibility import catalog as compat_catalog
+from compatibility import resolver as compat_resolver
+
 ART = BUNDLE / "dist"
 if not ART.is_dir() and (ROOT / "dist").is_dir():
     ART = ROOT / "dist"
 RULES = json.loads((ROOT / "deployment/protection.json").read_text(encoding="utf-8"))
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 PROTOCOL = 1
 DISCORD_JAR = "DiscordSRV-Build-1.30.5.jar"
 DISCORD_URL = "https://github.com/DiscordSRV/DiscordSRV/releases/download/v1.30.5/DiscordSRV-Build-1.30.5.jar"
@@ -989,8 +995,51 @@ def check_cloudflare_prerequisites(
 
 
 def paper(path: Path) -> bool:
-    libs = member(path, "libraries/io/papermc/paper/paper-api")
-    return libs.is_dir() and any(f.name.startswith("paper-api-26.3") for f in libs.rglob("*.jar"))
+    info = compat_resolver.detect_paper_server_version(path)
+    mc_ver = info.get("mc_version")
+    return bool(info.get("has_paper_libs") and mc_ver and compat_catalog.is_known_mc_version(mc_ver))
+
+
+def _artifact_cache_dir() -> Path:
+    d = _user_runtime_dir() / "artifacts"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _resolve_verified_artifact_bytes(
+    component: str,
+    mc_version: str,
+    progress: Optional[Callable[[str], None]] = None,
+) -> Tuple[bytes, str]:
+    """Load a verified component artifact from dist/, local cache, or release catalog."""
+    art = compat_catalog.resolve_artifact_for_target(component, mc_version, dist_dir=ART)
+    expected_sha = str(art.get("expected_sha256") or "").lower()
+    art_name = str(art["artifact_filename"])
+    local_path: Optional[Path] = art.get("path")
+
+    if local_path is not None and local_path.is_file():
+        blob = local_path.read_bytes()
+        if expected_sha and digest(blob) != expected_sha:
+            raise ValueError(f"Checksum mismatch in local artifact {art_name}.")
+        # Refresh offline cache copy
+        try:
+            private(_artifact_cache_dir() / art_name, blob, mode=0o644)
+        except Exception:
+            pass
+        return blob, art_name
+
+    cached = _artifact_cache_dir() / art_name
+    if cached.is_file() and not cached.is_symlink():
+        blob = cached.read_bytes()
+        if not expected_sha or digest(blob) == expected_sha:
+            if progress:
+                progress(f"Using cached {art_name}")
+            return blob, art_name
+        raise ValueError(f"Cached artifact {art_name} failed SHA-256 verification.")
+
+    raise ValueError(
+        f"Artifact {art_name} for Minecraft {mc_version} is not available locally or in verified cache."
+    )
 
 
 def detect_java_version() -> Tuple[Optional[int], str]:
@@ -1016,7 +1065,7 @@ def detect_java_version() -> Tuple[Optional[int], str]:
 
 
 def detect_targets() -> Dict[str, Any]:
-    """Discover safe local Paper 26.3 servers and Fabric 26.3 client instances."""
+    """Discover safe local Paper servers and Fabric client instances across supported MC versions."""
     java_major, java_raw = detect_java_version()
     servers: List[Dict[str, Any]] = []
     clients: List[Dict[str, Any]] = []
@@ -1086,10 +1135,16 @@ def detect_targets() -> Dict[str, Any]:
             if resolved in seen or is_protected_folder(resolved):
                 continue
             has_paper_libs = (resolved / "libraries/io/papermc/paper/paper-api").is_dir()
-            has_paper_jar = any(resolved.glob("paper*26.3*.jar"))
+            has_paper_jar = any(resolved.glob("paper*.jar"))
             if has_paper_libs or has_paper_jar:
                 seen.add(resolved)
-                servers.append({"path": str(resolved), **diagnose(str(resolved))})
+                srv_res = compat_resolver.resolve_server_target(resolved, java_major=java_major, dist_dir=ART)
+                servers.append({
+                    "path": str(resolved),
+                    "mc_version": srv_res.get("detected_mc_version") or srv_res.get("mc_version"),
+                    "supported": srv_res.get("supported", False),
+                    **diagnose(str(resolved)),
+                })
 
     client_roots: List[Path] = [
         home / ".minecraft",
@@ -1125,34 +1180,22 @@ def detect_targets() -> Dict[str, Any]:
                 continue
             if resolved in seen or is_protected_folder(resolved):
                 continue
-            meta = resolved / "mmc-pack.json"
-            if meta.is_file():
-                try:
-                    parts = {
-                        x["uid"]: x.get("version", "")
-                        for x in json.loads(meta.read_text(encoding="utf-8")).get("components", [])
-                    }
-                    if parts.get("net.minecraft") == "26.3" and parts.get("net.fabricmc.fabric-loader"):
-                        seen.add(resolved)
-                        clients.append({"path": str(resolved), "launcher": "PrismLauncher"})
-                except Exception:
-                    pass
-            elif (resolved / "versions").is_dir():
-                for vf in resolved.glob("versions/*/*.json"):
-                    try:
-                        if vf.stat().st_size < 1_000_000:
-                            txt = vf.read_text(encoding="utf-8", errors="ignore")
-                            if '"26.3"' in txt and "fabric-loader" in txt:
-                                seen.add(resolved)
-                                clients.append({"path": str(resolved), "launcher": "Minecraft Launcher"})
-                                break
-                    except Exception:
-                        pass
+            info = compat_resolver.inspect_client_instance(resolved, java_major=java_major, dist_dir=ART)
+            if info.get("launcher") != "unknown" and info.get("detected_mc_version"):
+                seen.add(resolved)
+                clients.append({
+                    "path": str(resolved),
+                    "launcher": info["launcher"],
+                    "mc_version": info["detected_mc_version"],
+                    "fabric_loader": info.get("fabric_loader"),
+                    "supported": compat_catalog.is_known_mc_version(str(info["detected_mc_version"])),
+                })
 
     return {
         "java_major": java_major,
         "java_version": java_raw,
         "java_ok": (java_major is not None and java_major >= 25),
+        "supported_versions": compat_catalog.supported_mc_versions(),
         "servers": servers,
         "clients": clients,
     }
@@ -1168,16 +1211,38 @@ def diagnose(value: str) -> Dict[str, Any]:
             receipt_data = json.loads(receipt_path.read_text(encoding="utf-8"))
         except Exception:
             receipt_data = None
-    has_dsrv = plugins.is_dir() and any(plugins.glob("DiscordSRV*.jar"))
-    has_bridge = plugins.is_dir() and any(plugins.glob("*[Xx]yran*.jar"))
     java_major, java_raw = detect_java_version()
+    srv_res = compat_resolver.resolve_server_target(p, java_major=java_major, dist_dir=ART)
+    mc_ver = srv_res.get("mc_version") or "Unknown"
+    has_dsrv = bool(srv_res.get("discordsrv"))
+    has_bridge = plugins.is_dir() and any(plugins.glob("*[Xx]yran*.jar"))
+    via = srv_res.get("via") or {}
+    via_desc = (
+        "ViaVersion + ViaBackwards detected"
+        if (via.get("viaversion") and via.get("viabackwards"))
+        else ("ViaVersion detected (add ViaBackwards for older clients)" if via.get("viaversion") else "Not installed (native version only)")
+    )
+    paper_status = (
+        f"Paper {mc_ver} detected"
+        if srv_res.get("paper_ready") and srv_res.get("supported")
+        else (f"Unsupported Paper {mc_ver}" if srv_res.get("paper_ready") else "Requires Attention")
+    )
     return {
-        "Paper 26.3": "Detected" if paper(p) else "Requires Attention",
-        "Java": f"Java {java_major} ({java_raw})" if java_major else java_raw,
+        "Detected server": paper_status,
+        "Java": (
+            f"Java {java_major} (Compatible)"
+            if (java_major and srv_res.get("java_ok"))
+            else (f"Java {java_major} (Need Java {srv_res.get('java_required')}+)" if java_major and srv_res.get("java_required") else java_raw)
+        ),
         "DiscordSRV": "Detected" if has_dsrv else "Missing (1.30.5 bundled on install)",
-        "XyranBridge": "Detected" if has_bridge else "Not installed",
+        "XyranBridge": (
+            f"Installed ({srv_res['artifact']['artifact_filename']})"
+            if has_bridge and srv_res.get("artifact")
+            else ("Compatible build available" if srv_res.get("artifact") and srv_res["artifact"].get("path") else "Not installed")
+        ),
+        "Cross-version support": via_desc,
         "Installation receipt": (
-            f"Detected (v{receipt_data.get('version', '?')}, stage={receipt_data.get('stage', '?')})"
+            f"Detected (v{receipt_data.get('version', '?')}, mc={receipt_data.get('mc_version', '?')}, stage={receipt_data.get('stage', '?')})"
             if receipt_data
             else "Missing"
         ),
@@ -1473,37 +1538,59 @@ def load_existing_install_config(value: str, check_network: bool = True) -> Dict
     }
 
 
-def client(value: str) -> Dict[str, str]:
+def client(value: str, mc_version: Optional[str] = None) -> Dict[str, str]:
     root = folder(value)
-    meta = member(root, "mmc-pack.json")
-    if meta.is_file():
-        parts = {
-            x["uid"]: x.get("version", "")
-            for x in json.loads(meta.read_text(encoding="utf-8"))["components"]
-        }
-        ok = parts.get("net.minecraft") == "26.3" and bool(parts.get("net.fabricmc.fabric-loader"))
-        game = next((root / d for d in ("minecraft", ".minecraft") if (root / d).is_dir()), None)
-    else:
-        game = root
-        ok = any(
-            '"26.3"' in f.read_text(encoding="utf-8", errors="ignore")
-            and "fabric-loader" in f.read_text(encoding="utf-8", errors="ignore")
-            for f in root.glob("versions/*/*.json")
-            if f.resolve() == f and f.stat().st_size < 1_000_000
-        )
-    if not ok or game is None:
-        raise ValueError("Select a Minecraft 26.3 Fabric instance.")
-    mods = member(root, str(game.relative_to(root) / "mods"))
-    if not mods.is_dir() or not list(mods.glob("fabric-api-*+26.3.jar")):
-        raise ValueError("Install Fabric API for 26.3 in this instance.")
-    dest = member(root, str(mods.relative_to(root) / "XyranSharing.jar"))
-    data = (ART / "XyranSharing.jar").read_bytes()
-    other_xyran = [f for f in mods.glob("*[Xx]yran*.jar") if f != dest]
+    java_major, _ = detect_java_version()
+    info = compat_resolver.inspect_client_instance(
+        root,
+        manual_mc_version=mc_version,
+        java_major=java_major,
+        dist_dir=ART,
+    )
+    if not info.get("fabric_ok"):
+        raise ValueError(info.get("reason") or f"Select a valid Fabric instance (detected: {info.get('detected_mc_version') or 'none'}).")
+    if not info.get("fapi_ok"):
+        raise ValueError(info.get("reason") or f"Install Fabric API for {info['mc_version']} in this instance.")
+    if not info.get("conflict_ok"):
+        raise ValueError(info.get("reason") or "Conflicting mods found in mods/. Review before installing.")
+    if not info.get("java_ok"):
+        raise ValueError(info.get("reason") or f"Java {info.get('java_required')}+ required for Minecraft {info['mc_version']}.")
+
+    target_mc = str(info["mc_version"])
+    mods_dir = Path(str(info["mods_dir"]))
+    mods_rel = mods_dir.relative_to(root)
+    dest = member(root, str(mods_rel / "XyranSharing.jar"))
+    other_xyran = [f for f in mods_dir.glob("*[Xx]yran*.jar") if f != dest]
     if other_xyran:
         raise ValueError("Another Sharing mod is installed. Review the existing mod first.")
-    private(dest, data, mode=0o644)
+
+    data, art_name = _resolve_verified_artifact_bytes("sharing", target_mc)
+    mods_dir.mkdir(parents=True, exist_ok=True)
+    backup_id = _write_backup(root, {str(mods_rel / "XyranSharing.jar"): data})
+    try:
+        private(dest, data, mode=0o644)
+    except BaseException:
+        _restore_backup(root, backup_id)
+        raise
+
+    receipt_file = member(root, ".xyran/client-receipt.json")
+    client_receipt = {
+        "edition": "community",
+        "component": "sharing",
+        "mc_version": target_mc,
+        "artifact": art_name,
+        "sha256": digest(data),
+        "version": VERSION,
+        "protocol": PROTOCOL,
+        "backup_id": backup_id,
+        "destination": str(dest),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    private(receipt_file, json.dumps(client_receipt, indent=2).encode("utf-8"), mode=0o600)
     return {
         "Fabric client": "Installed",
+        "Minecraft": target_mc,
+        "Artifact": art_name,
         "Destination": str(dest),
         "Vision": "Awaiting game restart and player consent (/xyran vision, then !vision yes)",
     }
@@ -1517,25 +1604,38 @@ def _download_json_https(url: str) -> Any:
         return json.loads(resp.read(2_000_000).decode("utf-8"))
 
 
-def install_fabric_loader_official(value: str) -> str:
-    """Install Fabric Loader 26.3 profile into an official .minecraft directory using Fabric Meta."""
+def create_isolated_client_gamedir(value: str, mc_version: str) -> Path:
+    """Create a separate gameDir inside an official .minecraft root to isolate mod versions."""
+    root = folder(value)
+    compat_catalog.get_target_spec(mc_version)
+    iso = member(root, f"xyran-profiles/{mc_version}")
+    iso.mkdir(parents=True, exist_ok=True)
+    (iso / "mods").mkdir(parents=True, exist_ok=True)
+    return iso
+
+
+def install_fabric_loader_official(value: str, mc_version: Optional[str] = None) -> str:
+    """Install Fabric Loader profile for an exact Minecraft version into an official .minecraft directory."""
     root = folder(value)
     if (root / "mmc-pack.json").is_file():
         raise ValueError("Use PrismLauncher's Version settings to change Fabric Loader for Prism instances.")
     if not ((root / "launcher_profiles.json").is_file() or (root / "versions").is_dir()):
         raise ValueError("Select your official .minecraft folder (must contain launcher_profiles.json or versions/).")
 
-    loaders = _download_json_https("https://meta.fabricmc.net/v2/versions/loader/26.3")
+    target_mc = (mc_version or "").strip() or "26.3"
+    compat_catalog.get_target_spec(target_mc)
+
+    loaders = _download_json_https(f"https://meta.fabricmc.net/v2/versions/loader/{target_mc}")
     if not isinstance(loaders, list) or not loaders:
-        raise ValueError("No Fabric Loader builds found for Minecraft 26.3.")
+        raise ValueError(f"No Fabric Loader builds found for Minecraft {target_mc}.")
     chosen = next((item for item in loaders if item.get("loader", {}).get("stable")), loaders[0])
     loader_ver = str(chosen["loader"]["version"])
     if not re.fullmatch(r"[0-9A-Za-z.+-]{3,40}", loader_ver):
         raise ValueError("Invalid Fabric Loader version identifier.")
 
-    profile_url = f"https://meta.fabricmc.net/v2/versions/loader/26.3/{loader_ver}/profile/json"
+    profile_url = f"https://meta.fabricmc.net/v2/versions/loader/{target_mc}/{loader_ver}/profile/json"
     profile_obj = _download_json_https(profile_url)
-    profile_id = str(profile_obj.get("id") or f"fabric-loader-{loader_ver}-26.3")
+    profile_id = str(profile_obj.get("id") or f"fabric-loader-{loader_ver}-{target_mc}")
     if not re.fullmatch(r"[0-9A-Za-z._+-]{4,80}", profile_id):
         raise ValueError("Unexpected Fabric profile identifier.")
 
@@ -1546,9 +1646,13 @@ def install_fabric_loader_official(value: str) -> str:
     return profile_id
 
 
-def install_fabric_api(value: str) -> Dict[str, str]:
-    """Download and SHA-512 verify official Fabric API 26.3 into an instance mods/ directory."""
+def install_fabric_api(value: str, mc_version: Optional[str] = None) -> Dict[str, str]:
+    """Download and SHA-512 verify official Fabric API for the instance's Minecraft version."""
     root = folder(value)
+    info = compat_resolver.inspect_client_instance(root, manual_mc_version=mc_version, dist_dir=ART)
+    target_mc = (mc_version or "").strip() or info.get("detected_mc_version") or "26.3"
+    compat_catalog.get_target_spec(target_mc)
+
     meta = member(root, "mmc-pack.json")
     if meta.is_file():
         game = next((root / d for d in ("minecraft", ".minecraft") if (root / d).is_dir()), None)
@@ -1560,18 +1664,18 @@ def install_fabric_api(value: str) -> Dict[str, str]:
         mods = member(root, "mods")
     mods.mkdir(parents=True, exist_ok=True)
 
-    existing = list(mods.glob("fabric-api-*+26.3.jar"))
+    existing = list(mods.glob(f"fabric-api-*+{target_mc}.jar"))
     if existing:
-        return {"status": "Already installed", "file": str(existing[0]), "version": existing[0].name}
+        return {"status": "Already installed", "file": str(existing[0]), "version": existing[0].name, "mc_version": target_mc}
 
-    versions = _download_json_https(
-        "https://api.modrinth.com/v2/project/P7dR8mSH/version?game_versions=%5B%2226.3%22%5D&loaders=%5B%22fabric%22%5D"
-    )
+    import urllib.parse
+    qs = urllib.parse.urlencode({"game_versions": json.dumps([target_mc]), "loaders": json.dumps(["fabric"])})
+    versions = _download_json_https(f"https://api.modrinth.com/v2/project/P7dR8mSH/version?{qs}")
     if not isinstance(versions, list) or not versions:
-        raise ValueError("No Fabric API 26.3 release returned by Modrinth.")
+        raise ValueError(f"No Fabric API {target_mc} release returned by Modrinth.")
 
     selected_file: Optional[Dict[str, Any]] = None
-    selected_ver = str(versions[0].get("version_number", "26.3"))
+    selected_ver = str(versions[0].get("version_number", target_mc))
     for ver in versions:
         files = ver.get("files") or []
         prim = next((f for f in files if f.get("primary")), files[0] if files else None)
@@ -1599,19 +1703,30 @@ def install_fabric_api(value: str) -> Dict[str, str]:
 
     dest = member(root, str(mods.relative_to(root) / filename))
     private(dest, blob, mode=0o644)
-    return {"status": "Installed", "file": str(dest), "version": selected_ver}
+    return {"status": "Installed", "file": str(dest), "version": selected_ver, "mc_version": target_mc}
 
 
-def setup_paper_server(value: str, accept_eula: bool = False) -> Dict[str, str]:
-    """Download Paper 26.3 if missing, write user-accepted eula.txt, and boot once to generate libraries/."""
+def setup_paper_server(value: str, accept_eula: bool = False, mc_version: str = "26.3") -> Dict[str, str]:
+    """Download Paper for the exact selected version if missing, write EULA, and boot once to generate libraries/."""
     import time
 
     root = folder(value)
-    if paper(root):
-        return {"Paper 26.3": "Already initialized", "path": str(root)}
+    target_mc = (mc_version or "26.3").strip()
+    spec = compat_catalog.get_target_spec(target_mc)
+    min_java = int(spec.server["java_min"])
+
+    detected = compat_resolver.detect_paper_server_version(root)
+    if detected.get("has_paper_libs"):
+        det_ver = str(detected.get("mc_version") or "")
+        if det_ver and det_ver != target_mc:
+            raise ValueError(
+                f"Existing Paper {det_ver} server detected. Never silently upgrade/downgrade to {target_mc}."
+            )
+        return {f"Paper {target_mc}": "Already initialized", "mc_version": target_mc, "path": str(root)}
+
     java_major, java_raw = detect_java_version()
-    if java_major is None or java_major < 25:
-        raise ValueError(f"Java 25+ is required to run Paper 26.3 (found: {java_raw}). Install Java 25 and retry.")
+    if java_major is None or java_major < min_java:
+        raise ValueError(f"Java {min_java}+ is required to run Paper {target_mc} (found: {java_raw}).")
     if not accept_eula:
         raise ValueError("Mojang Minecraft EULA acceptance is required before initializing a Paper server.")
 
@@ -1620,9 +1735,9 @@ def setup_paper_server(value: str, accept_eula: bool = False) -> Dict[str, str]:
     if jars:
         jar_path = jars[0]
     else:
-        builds = _download_json_https("https://fill.papermc.io/v3/projects/paper/versions/26.3/builds")
+        builds = _download_json_https(f"https://fill.papermc.io/v3/projects/paper/versions/{target_mc}/builds")
         if not isinstance(builds, list) or not builds:
-            raise ValueError("No Paper 26.3 builds returned by PaperMC API.")
+            raise ValueError(f"No Paper {target_mc} builds returned by PaperMC API.")
         chosen = next((b for b in builds if b.get("channel") == "STABLE"), builds[0])
         dl = ((chosen.get("downloads") or {}).get("server:default")) or {}
         dl_url = str(dl.get("url", ""))
@@ -1633,8 +1748,8 @@ def setup_paper_server(value: str, accept_eula: bool = False) -> Dict[str, str]:
         with build_opener(NoRedirect()).open(req, timeout=90) as resp:
             blob = resp.read(120_000_000)
         if digest(blob) != expected_sha256:
-            raise ValueError("Paper 26.3 SHA-256 verification failed.")
-        jar_path = member(root, "paper-26.3.jar")
+            raise ValueError(f"Paper {target_mc} SHA-256 verification failed.")
+        jar_path = member(root, f"paper-{target_mc}.jar")
         private(jar_path, blob, mode=0o644)
 
     eula_file = member(root, "eula.txt")
@@ -1671,8 +1786,8 @@ def setup_paper_server(value: str, accept_eula: bool = False) -> Dict[str, str]:
         proc.terminate()
     proc.wait(timeout=30)
     if not paper(root):
-        raise ValueError("Paper 26.3 exited without generating libraries/. Check Java version and folder permissions.")
-    return {"Paper 26.3": "Initialized", "jar": str(jar_path), "path": str(root)}
+        raise ValueError(f"Paper {target_mc} exited without generating libraries/. Check Java version and folder permissions.")
+    return {f"Paper {target_mc}": "Initialized", "mc_version": target_mc, "jar": str(jar_path), "path": str(root)}
 
 
 def _bounded_int(value: Any, default: int, lo: int, hi: int, label: str) -> int:
@@ -1942,7 +2057,7 @@ def rollback(value: str) -> Dict[str, str]:
 
 
 def uninstall(value: str, delete_worker: bool = False) -> Dict[str, str]:
-    """Remove Xyran Community from a server folder while preserving worlds and unrelated plugins."""
+    """Remove Xyran AI from a server folder while preserving worlds and unrelated plugins."""
     root = folder(value)
     with install_lock(root):
         receipt_file = member(root, ".xyran/receipt.json")
@@ -2053,8 +2168,20 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
     if mode not in ("server", "repair", "export", "update"):
         raise ValueError("Unknown setup mode.")
     export = mode == "export"
+    requested_mc = str(o.get("mc_version") or "").strip() or None
+    srv_res = compat_resolver.resolve_server_target(
+        root,
+        manual_mc_version=requested_mc,
+        is_export=export,
+        dist_dir=ART,
+    )
     if not export and not paper(root):
-        raise ValueError("Start a clean Paper 26.3 server once and select its root.")
+        raise ValueError("Start a clean supported Paper server once and select its root.")
+    if not srv_res.get("supported"):
+        raise ValueError(srv_res.get("reason") or "Unsupported Paper server version.")
+    if srv_res.get("conflicts"):
+        raise ValueError(srv_res["conflicts"][0])
+    target_mc = str(srv_res["mc_version"])
     if export and any(root.iterdir()):
         raise ValueError("Select an empty private folder for remote export.")
 
@@ -2071,7 +2198,7 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
         if mode in ("server", "export"):
             if receipt.exists() and existing_state and existing_state.get("stage") == "installed":
                 raise ValueError(
-                    "Existing Xyran detected. Choose Repair or Update for an independent Community installation."
+                    "Existing Xyran AI installation detected. Choose Repair or Update for an independent Minecraft Community Edition installation."
                 )
             if not receipt.exists() and has_xyran_jar:
                 raise ValueError(
@@ -2188,7 +2315,8 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
                     raise
 
         files = relay_files(root, opts, export)
-        files["plugins/XyranBridge.jar"] = (ART / "XyranBridge.jar").read_bytes()
+        bridge_bytes, bridge_art_name = _resolve_verified_artifact_bytes("bridge", target_mc, progress=step)
+        files["plugins/XyranBridge.jar"] = bridge_bytes
         for name in files:
             member(root, name)
 
@@ -2207,6 +2335,8 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
                 "account": acct,
                 "version": VERSION,
                 "protocol": PROTOCOL,
+                "mc_version": target_mc,
+                "bridge_artifact": bridge_art_name,
                 "stage": "prepared",
                 "monitoring_enabled": False,
             }
@@ -2252,6 +2382,8 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
             worker_name=cfg["name"],
             version=VERSION,
             protocol=PROTOCOL,
+            mc_version=target_mc,
+            bridge_artifact=bridge_art_name,
             stage="deployed",
             updated_at=datetime.now(timezone.utc).isoformat(),
         )
@@ -2275,14 +2407,15 @@ def install(o: Dict[str, Any], progress: Callable[[str], None], cancelled: Calla
         files["plugins/XyranBridge/origin"] = endpoint.encode("ascii")
         if export:
             instructions = (
-                "Xyran Community Remote Export Bundle\n"
-                "====================================\n\n"
+                "Xyran AI — Minecraft Community Edition (Remote Export Bundle)\n"
+                "==============================================================\n\n"
                 f"Installation ID: {state['install_id']}\n"
+                f"Target Paper Version (user-declared): {target_mc} ({bridge_art_name})\n"
                 f"Worker Endpoint: {endpoint}\n\n"
-                "1. Copy the plugins/ folder privately to your Paper 26.3 server root (over SFTP/SSH).\n"
+                f"1. Copy the plugins/ folder privately to your Paper {target_mc} server root (over SFTP/SSH).\n"
                 "   Keep plugins/XyranBridge/bridge.key, vision.key, and plugins/DiscordSRV/config.yml private.\n"
                 "2. Keep the .xyran/ folder in this local directory for future Repair, Update, or Rollback.\n"
-                "3. Restart your Paper 26.3 server and run /xyran in-game to confirm the cloud link.\n"
+                f"3. Restart your Paper {target_mc} server and run /xyran in-game to confirm the cloud link.\n"
             )
             files["UPLOAD_INSTRUCTIONS.txt"] = instructions.encode("utf-8")
 

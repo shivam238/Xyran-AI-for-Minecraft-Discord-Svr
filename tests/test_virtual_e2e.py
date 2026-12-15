@@ -48,9 +48,13 @@ class VirtualEndToEndTests(unittest.TestCase):
         self.assertTrue(worker_mjs.is_file())
         self.assertTrue(bridge_jar.is_file())
 
-        # Locate Gson JAR from read-only Paper libraries ONLY if present, or use minimal Java test harness with JDK + XyranBridge.jar
+        # Locate Gson JAR from public Gradle dependency cache or local disposable test libraries (never personal server folders)
         gson_jars = sorted(
-            Path("/home/darkeeidea/Games/minecraft/minecraft server/darkeeidea_smp/server/libraries").rglob("gson-*.jar")
+            (ROOT / "tests/mcserver-for-testing/libraries").rglob("gson-*.jar")
+        ) or sorted(
+            (ROOT / ".build").rglob("gson-*.jar")
+        ) or sorted(
+            (Path.home() / ".gradle/caches/modules-2/files-2.1/com.google.code.gson/gson").rglob("gson-*.jar")
         )
         if not gson_jars:
             self.skipTest("Gson classpath JAR not available for Java Link harness")

@@ -1,0 +1,12 @@
+name: XyranBridge
+main: ai.xyran.Bridge
+version: ${version}
+api-version: '${api_version}'
+description: Xyran AI (Minecraft Community Edition) spectator & live queries for Paper
+commands:
+  xyran:
+    description: Xyran AI bridge status and consent controls
+    permission: xyran.use
+permissions:
+  xyran.use:
+    default: true

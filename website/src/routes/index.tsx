@@ -157,7 +157,7 @@ function Home() {
             <Terminal size={14} />
             <span>Linux</span>
             <span className="separator">·</span>
-            <span>Paper 26.3</span>
+            <span>Paper 26.3 · 26.2 · 26.1.2 · 1.21.x · 1.20.1</span>
           </div>
         </div>
 
@@ -206,7 +206,7 @@ function Home() {
         <span>WORKS WITH</span>
         <div>
           <Globe size={18} />
-          Minecraft Paper 26.3
+          Minecraft Paper 26.x · 1.21.x · 1.20.1
         </div>
         <i aria-hidden="true">+</i>
         <div>
@@ -418,8 +418,8 @@ function Home() {
                 <div className="arch-node">
                   <Server size={16} />
                   <div>
-                    <strong>Paper 26.3</strong>
-                    <span>XyranBridge + DiscordSRV</span>
+                    <strong>Paper Server</strong>
+                    <span>XyranBridge + ViaVersion / DiscordSRV</span>
                   </div>
                 </div>
                 <ArrowRight size={14} className="arch-arrow" aria-hidden="true" />

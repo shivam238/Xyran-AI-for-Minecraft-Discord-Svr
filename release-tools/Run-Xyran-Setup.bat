@@ -2,9 +2,9 @@
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 
-title Xyran Setup Launcher
+title Xyran AI - Minecraft Community Edition
 echo ============================================
-echo   Xyran-AI for Minecraft-Discord-Svr Setup
+echo   Xyran AI - Minecraft Community Edition
 echo ============================================
 echo.
 
@@ -85,7 +85,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Launching Xyran Setup...
+echo Launching Xyran AI...
 if exist "%VENV_PYW%" (
     start "" "%VENV_PYW%" "%~dp0installer\app.py"
 ) else (

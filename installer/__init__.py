@@ -1,1 +1,1 @@
-"""Xyran Community desktop setup wizard package."""
+"""Xyran AI — Minecraft Community Edition desktop setup wizard package."""

@@ -43,8 +43,29 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 
 ALLOWED_ARTIFACTS: frozenset[str] = frozenset(
-    {"worker.mjs", "XyranBridge.jar", "XyranSharing.jar"}
+    {
+        "worker.mjs",
+        "XyranBridge.jar",
+        "XyranSharing.jar",
+        "XyranBridge-26.3.jar",
+        "XyranBridge-26.2.jar",
+        "XyranBridge-26.1.2.jar",
+        "XyranBridge-1.21.11.jar",
+        "XyranBridge-1.21.8.jar",
+        "XyranBridge-1.21.4.jar",
+        "XyranBridge-1.21.1.jar",
+        "XyranBridge-1.20.1.jar",
+        "XyranSharing-26.3.jar",
+        "XyranSharing-26.2.jar",
+        "XyranSharing-26.1.2.jar",
+        "XyranSharing-1.21.11.jar",
+        "XyranSharing-1.21.8.jar",
+        "XyranSharing-1.21.4.jar",
+        "XyranSharing-1.21.1.jar",
+        "XyranSharing-1.20.1.jar",
+    }
 )
+MC_VERSION_RE = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
 
 REQUIRED_MANIFEST_KEYS: frozenset[str] = frozenset(
     {"version", "channel", "protocol", "notes", "digests"}
@@ -609,6 +630,30 @@ def validate_manifest_schema(manifest: Any) -> dict[str, Any]:
     if "installation_id" in manifest:
         validate_safe_identifier(manifest["installation_id"], "manifest installation_id")
 
+    if "min_installer_version" in manifest:
+        SemVer.parse(manifest["min_installer_version"])
+
+    if "compatible_minecraft" in manifest:
+        compat_mc = manifest["compatible_minecraft"]
+        if isinstance(compat_mc, list):
+            if not compat_mc or not all(isinstance(v, str) and MC_VERSION_RE.fullmatch(v) for v in compat_mc):
+                raise UpdaterError(
+                    "Manifest 'compatible_minecraft' list must contain exact Minecraft version strings"
+                )
+        elif isinstance(compat_mc, dict):
+            if not compat_mc:
+                raise UpdaterError("Manifest 'compatible_minecraft' object cannot be empty")
+            for k, v in compat_mc.items():
+                validate_artifact_name(k)
+                if not isinstance(v, list) or not v or not all(isinstance(mv, str) and MC_VERSION_RE.fullmatch(mv) for mv in v):
+                    raise UpdaterError(
+                        f"Manifest 'compatible_minecraft' for {k!r} must be a non-empty list of exact MC versions"
+                    )
+        else:
+            raise UpdaterError(
+                "Manifest 'compatible_minecraft' must be a list of MC versions or artifact->versions mapping"
+            )
+
     digests = manifest["digests"]
     if not isinstance(digests, dict) or not digests:
         raise UpdaterError("Manifest 'digests' must be a non-empty object")
@@ -638,6 +683,27 @@ def check_release_dir_safety(release_dir: Path) -> Path:
     return release_dir
 
 
+def _manifest_supports_minecraft(manifest: dict[str, Any], mc_version: str, layout: str | None = None) -> bool:
+    compat = manifest.get("compatible_minecraft")
+    if compat is None:
+        return False
+    if isinstance(compat, list):
+        return mc_version in compat
+    if isinstance(compat, dict):
+        if layout == "server":
+            for art in manifest.get("digests", {}):
+                if art.startswith("XyranBridge") and mc_version in compat.get(art, []):
+                    return True
+            return False
+        if layout == "client":
+            for art in manifest.get("digests", {}):
+                if art.startswith("XyranSharing") and mc_version in compat.get(art, []):
+                    return True
+            return False
+        return any(mc_version in v for v in compat.values())
+    return False
+
+
 def verify_release_bundle(
     release_dir: Path,
     manifest_path: Path,
@@ -648,6 +714,9 @@ def verify_release_bundle(
     expected_installation_id: str | None = None,
     current_version: str | None = None,
     require_installation_id: bool = False,
+    expected_minecraft: str | None = None,
+    installer_version: str | None = None,
+    layout: str | None = None,
 ) -> dict[str, Any]:
     check_release_dir_safety(release_dir)
     assert_not_symlink(manifest_path)
@@ -701,6 +770,22 @@ def verify_release_bundle(
         if new_ver < cur_ver:
             raise UpdaterError(
                 f"Downgrade refused: manifest version {new_ver.raw} < current version {cur_ver.raw}"
+            )
+
+    if installer_version is not None and "min_installer_version" in manifest:
+        inst_ver = SemVer.parse(installer_version)
+        min_ver = SemVer.parse(manifest["min_installer_version"])
+        if inst_ver < min_ver:
+            raise UpdaterError(
+                f"Installer too old: running {inst_ver.raw} < required min_installer_version {min_ver.raw}"
+            )
+
+    if expected_minecraft is not None:
+        if not MC_VERSION_RE.fullmatch(expected_minecraft):
+            raise UpdaterError(f"Invalid expected Minecraft version: {expected_minecraft!r}")
+        if not _manifest_supports_minecraft(manifest, expected_minecraft, layout=layout):
+            raise UpdaterError(
+                f"Manifest {manifest['version']} is not compatible with exact Minecraft version {expected_minecraft!r}"
             )
 
     for artifact_name, expected_digest in manifest["digests"].items():
@@ -809,11 +894,63 @@ def check_target_compatibility(
                 f"Downgrade refused: manifest version {new_ver.raw} < installed version {cur_ver.raw}"
             )
 
+    if state is not None and state.get("mc_version") is not None and "compatible_minecraft" in manifest:
+        state_mc = str(state["mc_version"])
+        if not _manifest_supports_minecraft(manifest, state_mc, layout=state.get("layout")):
+            raise UpdaterError(
+                f"Manifest {manifest['version']} is incompatible with installed Minecraft {state_mc!r}"
+            )
+
     return {
         "installation_id": resolved_inst_id,
         "channel": manifest["channel"],
         "protocol": manifest["protocol"],
     }
+
+
+def _select_artifacts_for_apply(
+    digests: dict[str, str],
+    layout: str,
+    mc_version: str | None,
+) -> list[str]:
+    if layout == "flat":
+        return list(digests.keys())
+    if layout == "server":
+        selected: list[str] = []
+        if "worker.mjs" in digests:
+            selected.append("worker.mjs")
+        if mc_version:
+            ver_jar = f"XyranBridge-{mc_version}.jar"
+            if ver_jar in digests:
+                selected.append(ver_jar)
+            elif "XyranBridge.jar" in digests:
+                selected.append("XyranBridge.jar")
+            else:
+                raise UpdaterError(f"No XyranBridge artifact for Minecraft {mc_version!r} in release")
+        else:
+            if "XyranBridge.jar" in digests:
+                selected.append("XyranBridge.jar")
+            else:
+                bridge_jars = [k for k in digests if k.startswith("XyranBridge-") and k.endswith(".jar")]
+                if len(bridge_jars) == 1:
+                    selected.append(bridge_jars[0])
+                elif len(bridge_jars) > 1:
+                    raise UpdaterError("Multi-version release requires --minecraft-version for server layout")
+        return selected
+    # client
+    if mc_version:
+        ver_jar = f"XyranSharing-{mc_version}.jar"
+        if ver_jar in digests:
+            return [ver_jar]
+        if "XyranSharing.jar" in digests:
+            return ["XyranSharing.jar"]
+        raise UpdaterError(f"No XyranSharing artifact for Minecraft {mc_version!r} in release")
+    if "XyranSharing.jar" in digests:
+        return ["XyranSharing.jar"]
+    sharing_jars = [k for k in digests if k.startswith("XyranSharing-") and k.endswith(".jar")]
+    if len(sharing_jars) == 1:
+        return [sharing_jars[0]]
+    raise UpdaterError("Multi-version release requires --minecraft-version for client layout")
 
 
 def resolve_target_artifact_path(target_dir: Path, artifact_name: str, layout: str = "flat") -> Path:
@@ -824,12 +961,12 @@ def resolve_target_artifact_path(target_dir: Path, artifact_name: str, layout: s
     if layout == "flat":
         rel = Path(artifact_name)
     elif layout == "server":
-        if artifact_name == "XyranBridge.jar":
+        if artifact_name == "XyranBridge.jar" or (artifact_name.startswith("XyranBridge-") and artifact_name.endswith(".jar")):
             rel = Path("plugins") / "XyranBridge.jar"
         else:
             rel = Path(".xyran") / artifact_name
     else:  # client
-        if artifact_name != "XyranSharing.jar":
+        if not (artifact_name == "XyranSharing.jar" or (artifact_name.startswith("XyranSharing-") and artifact_name.endswith(".jar"))):
             raise UpdaterError(f"Artifact {artifact_name!r} is not applicable to client layout")
         rel = Path("XyranSharing.jar") if target_dir.name == "mods" else Path("mods") / "XyranSharing.jar"
     dest = assert_path_within_base(target_dir, target_dir / rel, allow_missing=True)
@@ -869,6 +1006,8 @@ def discover_feed(
     expected_channel: str | None = None,
     expected_protocol: int | str | None = None,
     current_version: str | None = None,
+    expected_minecraft: str | None = None,
+    installer_version: str | None = None,
 ) -> dict[str, Any]:
     """Read and Ed25519-verify a static release manifest from a local dir or HTTPS feed."""
     assert_not_symlink(public_key_path)
@@ -907,6 +1046,18 @@ def discover_feed(
         raise UpdaterError(
             f"Protocol mismatch: expected {expected_protocol!r}, feed has {manifest['protocol']!r}"
         )
+    if installer_version is not None and "min_installer_version" in manifest:
+        if SemVer.parse(installer_version) < SemVer.parse(manifest["min_installer_version"]):
+            raise UpdaterError(
+                f"Installer too old: {installer_version} < required {manifest['min_installer_version']}"
+            )
+    if expected_minecraft is not None:
+        if not MC_VERSION_RE.fullmatch(expected_minecraft):
+            raise UpdaterError(f"Invalid Minecraft version: {expected_minecraft!r}")
+        if not _manifest_supports_minecraft(manifest, expected_minecraft):
+            raise UpdaterError(
+                f"Feed release {manifest['version']} does not support Minecraft {expected_minecraft!r}"
+            )
 
     update_available = True
     if current_version is not None:
@@ -1045,6 +1196,15 @@ def cmd_sign(args: argparse.Namespace) -> int:
     }
     if installation_id is not None:
         manifest["installation_id"] = installation_id
+    if getattr(args, "min_installer_version", None):
+        manifest["min_installer_version"] = SemVer.parse(args.min_installer_version).raw
+    if getattr(args, "compatible_minecraft", None):
+        compat_list = []
+        for mv in args.compatible_minecraft:
+            if not MC_VERSION_RE.fullmatch(mv):
+                raise UpdaterError(f"Invalid Minecraft version in --compatible-minecraft: {mv!r}")
+            compat_list.append(mv)
+        manifest["compatible_minecraft"] = compat_list
 
     private_key = load_private_key(private_key_path, args.passphrase_env)
     canonical = canonical_json_bytes(manifest)
@@ -1091,6 +1251,10 @@ def cmd_verify(args: argparse.Namespace) -> int:
     if current_version is None and state is not None:
         current_version = state.get("current_version")
 
+    expected_mc = getattr(args, "minecraft_version", None)
+    if expected_mc is None and state is not None:
+        expected_mc = state.get("mc_version")
+
     manifest = verify_release_bundle(
         release_dir=release_dir,
         manifest_path=manifest_path,
@@ -1101,6 +1265,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
         expected_installation_id=args.installation_id,
         current_version=current_version,
         require_installation_id=args.require_installation_id,
+        expected_minecraft=expected_mc,
+        installer_version=getattr(args, "installer_version", None),
     )
 
     if args.target_dir:
@@ -1133,6 +1299,18 @@ def cmd_apply(args: argparse.Namespace) -> int:
     with state_lock(state_dir):
         prev_state = load_state_if_exists(state_file)
         current_version = prev_state.get("current_version") if prev_state else None
+        layout = getattr(args, "layout", "flat") or "flat"
+        if layout not in SUPPORTED_LAYOUTS:
+            raise UpdaterError(f"Unsupported layout: {layout!r}")
+        expected_mc = getattr(args, "minecraft_version", None)
+        if expected_mc is None and prev_state is not None:
+            expected_mc = prev_state.get("mc_version")
+        if expected_mc is None and layout == "server":
+            receipt_file = target_dir / ".xyran" / "receipt.json"
+            if receipt_file.is_file() and not receipt_file.is_symlink():
+                rec = loads_strict_json(read_regular_bytes(receipt_file, MAX_JSON_BYTES), str(receipt_file))
+                if isinstance(rec, dict) and rec.get("mc_version"):
+                    expected_mc = str(rec["mc_version"])
 
         manifest = verify_release_bundle(
             release_dir=release_dir,
@@ -1144,6 +1322,9 @@ def cmd_apply(args: argparse.Namespace) -> int:
             expected_installation_id=args.installation_id,
             current_version=current_version,
             require_installation_id=args.require_installation_id,
+            expected_minecraft=expected_mc,
+            installer_version=getattr(args, "installer_version", None),
+            layout=layout,
         )
 
         resolved_ctx = check_target_compatibility(
@@ -1153,6 +1334,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
             cli_protocol=args.protocol,
             cli_installation_id=args.installation_id,
         )
+
+        selected_artifacts = _select_artifacts_for_apply(manifest["digests"], layout, expected_mc)
 
         if args.dry_run:
             print(
@@ -1175,9 +1358,10 @@ def cmd_apply(args: argparse.Namespace) -> int:
         backup_artifacts_dir.mkdir(parents=True, exist_ok=True)
 
         try:
-            # Stage all artifacts from release_dir and re-verify SHA-256 during copy.
+            # Stage selected artifacts from release_dir and re-verify SHA-256 during copy.
             staged_files: dict[str, Path] = {}
-            for name, expected_digest in manifest["digests"].items():
+            for name in selected_artifacts:
+                expected_digest = manifest["digests"][name]
                 src_file = assert_path_within_base(
                     release_dir, release_dir / name, allow_missing=False
                 )
@@ -1190,11 +1374,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
                 staged_files[name] = staged_path
 
             # Back up existing allowlisted artifacts that will be replaced.
-            layout = getattr(args, "layout", "flat") or "flat"
-            if layout not in SUPPORTED_LAYOUTS:
-                raise UpdaterError(f"Unsupported layout: {layout!r}")
             backup_artifacts_meta: dict[str, dict[str, Any]] = {}
-            for name in manifest["digests"]:
+            for name in selected_artifacts:
                 target_file = resolve_target_artifact_path(target_dir, name, layout)
                 if target_file.exists():
                     _, prev_digest = atomic_copy_and_hash(
@@ -1240,13 +1421,15 @@ def cmd_apply(args: argparse.Namespace) -> int:
                     if prev_state and isinstance(prev_state.get("deployed_artifacts"), dict)
                     else {}
                 )
-                prev_deployed.update(manifest["digests"])
+                for name in selected_artifacts:
+                    prev_deployed[name] = manifest["digests"][name]
 
                 new_state = {
                     "installation_id": resolved_ctx["installation_id"],
                     "channel": resolved_ctx["channel"],
                     "protocol": resolved_ctx["protocol"],
                     "layout": layout,
+                    "mc_version": expected_mc,
                     "current_version": manifest["version"],
                     "deployed_artifacts": prev_deployed,
                     "active_backup": backup_id,
@@ -1448,6 +1631,17 @@ def build_parser() -> argparse.ArgumentParser:
         default="raw",
         help="Detached signature output format (default: raw 64-byte Ed25519 signature)",
     )
+    p_sign.add_argument(
+        "--compatible-minecraft",
+        nargs="+",
+        default=None,
+        help="Exact supported Minecraft versions for this release (e.g. 26.3 26.1.2 1.21.4)",
+    )
+    p_sign.add_argument(
+        "--min-installer-version",
+        default=None,
+        help="Minimum SemVer installer version required to apply this release",
+    )
     p_sign.set_defaults(func=cmd_sign)
 
     p_verify = subparsers.add_parser(
@@ -1484,6 +1678,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Refuse manifests that omit installation_id",
     )
+    p_verify.add_argument("--minecraft-version", default=None, help="Expected exact Minecraft version")
+    p_verify.add_argument("--installer-version", default=None, help="Running installer SemVer")
     p_verify.set_defaults(func=cmd_verify)
 
     p_apply = subparsers.add_parser(
@@ -1522,6 +1718,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Perform all verification and compatibility checks without modifying target-dir",
     )
+    p_apply.add_argument("--minecraft-version", default=None, help="Target exact Minecraft version")
+    p_apply.add_argument("--installer-version", default=None, help="Running installer SemVer")
     p_apply.set_defaults(func=cmd_apply)
 
     p_check = subparsers.add_parser(

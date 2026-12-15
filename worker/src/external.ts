@@ -1,4 +1,5 @@
 import system from "../prompts/personality.md";
+import { editionOpenRouterReferer, editionSpeakerHint } from "./edition";
 import { clean, type Config, type Question } from "./chat";
 import { type Topic } from "./conversation";
 import { memoryGuide, noteFrom, type Note } from "./recall";
@@ -148,7 +149,7 @@ function routerGuide(
     ? `\n- logs: read-only server health & sanitized console logs (TPS, MSPT, RAM, plugins, recent errors/warnings — pass item="errors" for error/crash checks). ONLY use when asked about TPS, server lag, RAM, console, plugins, or server logs.`
     : "";
   const visionGuide = canUseVision
-    ? "\n- vision: fresh first-person screenshot. Default for visual identification, entire structures, surroundings, feedback, screen questions and ambiguous visual references. Use focus=inspect for construction, farming or troubleshooting needing a local material survey."
+    ? "\n- vision: fresh first-person screenshot. ALWAYS use for 'mere samne kya hai', 'kya dikh raha hai', visual identification, entire structures, surroundings, feedback, screen questions and ambiguous visual references. NEVER answer with 'reply' claiming you cannot see the screen when vision is available. Use focus=inspect for construction, farming or troubleshooting needing a local material survey."
     : "\n- No screenshot access. Be honest about visual limits. Do not substitute a block for a scene.";
   const blockGuide = "\n- block: only a single precise crosshair block or mob. Set focus=exact only if that is specifically requested. A structure is never a single block.";
   return `
@@ -189,7 +190,7 @@ Strict rules:
 - Never tell the player to run /xyran commands or press G! Everything is already enabled and handled directly.
 - For meta/how/conversational messages ("ok", "kyu", "why", "kya hua", "apne baare me bata", "kese pata chala", "how do you know"), ALWAYS use "reply" and NEVER re-run the previous tool!
 - Vary your phrasing naturally; never repeat the same canned line or joke from recent history.
-- For Discord speakers: if they name a player (or prefix like "river") or ask a third-person follow-up ("uske paas", "uska", "wo") about a player mentioned in the previous turn, put that player's Minecraft name in target! Only omit target if no player can be identified from the message or recent turn.
+- For Discord speakers: if they name a player (or prefix like "${editionSpeakerHint()}") or ask a third-person follow-up ("uske paas", "uska", "wo") about a player mentioned in the previous turn, put that player's Minecraft name in target! Only omit target if no player can be identified from the message or recent turn.
 - Set count_only=true ONLY when asking specifically for quantity ("kitne?", "how many?").
 - For stats_* drafts, put FACT exactly once for the value+unit and NO digits or safety guarantees.`;
 }
@@ -316,7 +317,7 @@ async function callProvider(
   vision?: VisionImage,
   jsonMode = true,
 ): Promise<{ ok: boolean; status: number; text?: string; error?: string }> {
-  const signal = AbortSignal.timeout(12000);
+  const signal = AbortSignal.timeout(vision ? 12000 : 7500);
   if (id === "gemini") {
     const userParts: Record<string, unknown>[] = [{ text: userPrompt }];
     if (vision)
@@ -373,7 +374,8 @@ async function callProvider(
     "Content-Type": "application/json",
   };
   if (id === "openrouter") {
-    // Optional OpenRouter attribution is omitted.
+    const referer = editionOpenRouterReferer();
+    if (referer) headers["HTTP-Referer"] = referer;
     headers["X-Title"] = "Xyran AI Minecraft SMP";
   }
   const userContent = vision
@@ -505,8 +507,10 @@ export async function inferExternal(
           }
         }
       }
+      console.warn("provider_err", { phase: "router", id, status: res.status });
       recordProviderFailure(db, id, now, res.status, res.error);
     } catch {
+      console.warn("provider_err", { phase: "router", id, status: 0 });
       recordProviderFailure(db, id, now, 0);
     }
   }
@@ -567,8 +571,10 @@ export async function synthesizeExternal(
           return replyText;
         }
       }
+      console.warn("provider_err", { phase: "synth", id, status: res.status, vision: !!vision });
       recordProviderFailure(db, id, now, res.status, res.error);
     } catch {
+      console.warn("provider_err", { phase: "synth", id, status: 0, vision: !!vision });
       recordProviderFailure(db, id, now, 0);
     }
   }

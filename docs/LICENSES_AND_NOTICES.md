@@ -1,6 +1,6 @@
 # Licenses, Dependency Notices & AI Disclosures
 
-## Xyran Community Edition
+## Xyran AI — Minecraft Community Edition
 - Independent self-hosted distribution of Xyran AI for Minecraft Paper 26.3 and Fabric 26.3.
 - All runtime infrastructure (Cloudflare Worker, Durable Object SQLite database, Discord bots, AI provider accounts) belongs to each individual installation owner.
 
@@ -12,6 +12,6 @@
 - **Python (`cryptography`, `PyYAML`, `PyInstaller`)** — Apache-2.0 / BSD-3-Clause / MIT / GPLv2-with-bootloader-exception.
 
 ## Generative AI & Privacy Disclosures
-- Xyran connects to third-party AI APIs configured by the server owner (Google Gemini, OpenAI, OpenRouter, and Cloudflare Workers AI).
+- Xyran AI connects to third-party AI APIs configured by the server owner (Google Gemini, OpenAI, OpenRouter, and Cloudflare Workers AI).
 - Player live telemetry in Paper is OFF by default and requires explicit per-topic session consent via `/xyran`.
 - Client screen capture (`XyranSharing.jar`) only reads the Minecraft render target after explicit player consent (`/xyran vision` + `!vision yes`) for one question at a time.

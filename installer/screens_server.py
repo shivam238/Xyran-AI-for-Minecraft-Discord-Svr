@@ -1,4 +1,4 @@
-"""Six-step minimalist light-mode server setup screens for Xyran Setup."""
+"""Six-step minimalist light-mode server setup screens for Xyran AI — Minecraft Community Edition."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -100,12 +100,21 @@ def render_welcome_step(app: Any, parent: tk.Frame) -> None:
 
     tk.Label(
         wrap,
-        text="Welcome to Xyran",
+        text="Welcome to Xyran AI",
         bg=COLORS["bg"],
         fg=COLORS["text"],
         font=("DejaVu Sans", 26, "bold"),
         justify="center",
-    ).pack(pady=(0, 26))
+    ).pack(pady=(0, 6))
+
+    tk.Label(
+        wrap,
+        text="Minecraft Community Edition",
+        bg=COLORS["bg"],
+        fg=COLORS["text_secondary"],
+        font=("DejaVu Sans", 11),
+        justify="center",
+    ).pack(pady=(0, 22))
 
     app.welcome_continue_btn = RoundedButton(
         wrap,
@@ -122,12 +131,12 @@ def render_welcome_step(app: Any, parent: tk.Frame) -> None:
 
 
 def render_folder_step(app: Any, parent: tk.Frame) -> None:
-    """Step 2 — Select your Minecraft server folder (with auto-detect & remote export option)."""
+    """Step 2 — Select your Minecraft server folder (with auto-detect & version selection)."""
     is_export = app.remote_export_var.get()
     subtitle = (
         "Choose an empty folder on your computer to build a plugins bundle for your hosted server."
         if is_export
-        else "Choose the folder where your Paper 26.3 server is installed."
+        else "Choose the folder where your Paper server is installed, or pick an empty folder to set up Paper."
     )
     render_step_header(
         parent,
@@ -147,7 +156,7 @@ def render_folder_step(app: Any, parent: tk.Frame) -> None:
     if is_export:
         example_ph = r"e.g. C:\Xyran\export-bundle" if os.name == "nt" else "e.g. ~/Desktop/xyran-export"
     else:
-        example_ph = r"e.g. C:\Minecraft\Paper-26.3" if os.name == "nt" else "e.g. ~/Games/paper-26.3"
+        example_ph = r"e.g. C:\Minecraft\Paper-Server" if os.name == "nt" else "e.g. ~/Games/paper-server"
 
     RoundedTextField(
         field_wrap,
@@ -158,8 +167,33 @@ def render_folder_step(app: Any, parent: tk.Frame) -> None:
         right_button_cmd=app._browse_folder,
     ).pack(fill="x")
 
+    ver_row = tk.Frame(body, bg=COLORS["bg"])
+    ver_row.pack(fill="x", pady=(8, 2))
+    ver_lbl = "Target Paper version:" if is_export else "Version selection:"
+    tk.Label(
+        ver_row,
+        text=ver_lbl,
+        bg=COLORS["bg"],
+        fg=COLORS["text_secondary"],
+        font=("DejaVu Sans", 9),
+    ).pack(side="left", padx=(0, 8))
+    supported = app._supported_mc_versions() if hasattr(app, "_supported_mc_versions") else ["26.3"]
+    ver_choices = list(supported) if is_export else ["Automatic (Recommended)", *supported]
+    if is_export and app.server_version_var.get() not in ver_choices:
+        app.server_version_var.set(ver_choices[0])
+    elif not is_export and app.server_version_var.get() not in ver_choices:
+        app.server_version_var.set("Automatic (Recommended)")
+    ver_combo = ttk.Combobox(
+        ver_row,
+        textvariable=app.server_version_var,
+        values=ver_choices,
+        state="readonly",
+        width=26,
+    )
+    ver_combo.pack(side="left")
+
     banner_wrap = tk.Frame(body, bg=COLORS["bg"], width=590)
-    banner_wrap.pack(fill="x", pady=(12, 8))
+    banner_wrap.pack(fill="x", pady=(10, 8))
     if is_export:
         InfoBanner(
             banner_wrap,
@@ -242,7 +276,7 @@ def render_folder_step(app: Any, parent: tk.Frame) -> None:
         elif app.detected_targets.get("checked_empty"):
             tk.Label(
                 body,
-                text="No local Paper 26.3 server was found automatically — click Browse... above.",
+                text="No local Paper server was found automatically — click Browse... above.",
                 bg=COLORS["bg"],
                 fg=COLORS["text_secondary"],
                 font=("DejaVu Sans", 9),
@@ -951,8 +985,9 @@ def render_review_step(app: Any, parent: tk.Frame) -> None:
     folder = app.folder_var.get().strip()
     from installer.state import validate_server_folder_live
 
-    folder_check = validate_server_folder_live(folder, mode)
+    folder_check = validate_server_folder_live(folder, mode, manual_mc_version=app._manual_server_mc_version())
     folder_status = "verified" if folder_check["valid"] else "error"
+    mc_ver = folder_check.get("mc_version") or app._manual_server_mc_version() or "26.3"
 
     cf_id = app._selected_account_id()
     cf_name = next((n for aid, n in app.accounts if aid == cf_id), "")
@@ -986,7 +1021,7 @@ def render_review_step(app: Any, parent: tk.Frame) -> None:
         ai_val = "Free Plan (Cloudflare Workers AI)"
         ai_status = "verified"
 
-    mode_val = "Remote Export Bundle (plugins/)" if mode == "export" else "Local Paper 26.3 Server"
+    mode_val = f"Remote Export Bundle (Paper {mc_ver})" if mode == "export" else f"Local Paper {mc_ver} Server"
     rows: List[Tuple[str, str, str, str]] = [
         ("server", "Mode", mode_val, folder_status),
         ("folder", "Destination", _short_path(folder), folder_status),
@@ -1001,7 +1036,7 @@ def render_review_step(app: Any, parent: tk.Frame) -> None:
     cta_wrap.pack()
     RoundedButton(
         cta_wrap,
-        text="Install Xyran",
+        text="Install Xyran AI",
         command=app._go_next,
         variant="primary",
         width=260,

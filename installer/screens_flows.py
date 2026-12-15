@@ -1,4 +1,4 @@
-"""Progress, Completion, Player Vision Mod, and Manage Installation screens for Xyran Setup."""
+"""Progress, Completion, Player Vision Mod, and Manage Installation screens for Xyran AI."""
 from __future__ import annotations
 
 import json
@@ -31,8 +31,8 @@ def render_progress_screen(app: Any, parent: tk.Frame) -> None:
     render_step_header(
         parent,
         icon_name="download" if app.mode_var.get() != "client" else "gamepad",
-        title="Installing Xyran" if app.mode_var.get() != "client" else "Installing Vision Mod",
-        subtitle="Please keep this window open while Xyran completes setup.",
+        title="Installing Xyran AI" if app.mode_var.get() != "client" else "Installing Vision Mod",
+        subtitle="Please keep this window open while Xyran AI completes setup.",
     )
 
     body = tk.Frame(parent, bg=COLORS["bg"], width=590)
@@ -140,12 +140,13 @@ def render_complete_screen(app: Any, parent: tk.Frame) -> None:
         font=("DejaVu Sans", 20, "bold"),
     ).pack()
 
+    client_mc = (app.last_client_result or {}).get("Minecraft") or "Fabric"
     sub = {
-        "client": "Xyran Sharing mod was installed in your Fabric 26.3 instance.",
+        "client": f"Xyran AI Sharing mod was installed in your Fabric {client_mc} instance.",
         "export": "Your Cloudflare Worker is live and your upload-ready plugins/ bundle was exported.",
-        "uninstall": "Xyran was safely removed while keeping your worlds, saves, and unrelated plugins intact.",
-        "update": "Xyran has been verified and updated while preserving your settings and memory.",
-    }.get(mode, "Xyran has been deployed and configured cleanly.")
+        "uninstall": "Xyran AI was safely removed while keeping your worlds, saves, and unrelated plugins intact.",
+        "update": "Xyran AI has been verified and updated while preserving your settings and memory.",
+    }.get(mode, "Xyran AI has been deployed and configured cleanly.")
 
     tk.Label(
         wrap, text=sub, bg=COLORS["bg"], fg=COLORS["text_secondary"],
@@ -173,20 +174,20 @@ def render_complete_screen(app: Any, parent: tk.Frame) -> None:
 
     if is_client:
         tips = (
-            "1. Restart Minecraft (Fabric 26.3) so XyranSharing.jar loads.\n"
+            f"1. Restart Minecraft (Fabric {client_mc}) so XyranSharing.jar loads.\n"
             "2. Screen sharing is strictly consent-based: it only captures when you run /xyran vision in-game and confirm with !vision yes."
         )
     elif is_uninstall:
         tips = "Restart your Paper server so Bukkit unloads the removed plugin. Your world saves remain untouched."
     elif is_export:
         tips = (
-            "1. Upload the exported plugins/ folder to your Paper 26.3 server host via SFTP (keep keys private).\n"
+            "1. Upload the exported plugins/ folder to your Paper server host via SFTP (keep keys private).\n"
             "2. Restart your server manually, then run /xyran in-game and talk in Discord or chat with 'xyran <question>'.\n"
             "3. Players wanting optional Vision screenshots can use 'Optional: Player Vision mod' on the Welcome screen."
         )
     else:
         tips = (
-            "1. Restart your Paper 26.3 server manually when ready (Xyran never restarts a running server automatically).\n"
+            "1. Restart your Paper server manually when ready (Xyran never restarts a running server automatically).\n"
             "2. In Minecraft: run /xyran to check link status, or type 'xyran hello' in chat.\n"
             "3. In Discord: send a message in your linked channel; players can install the optional Vision mod anytime if needed."
         )
@@ -227,7 +228,7 @@ def render_player_detect_step(app: Any, parent: tk.Frame) -> None:
         parent,
         icon_name="gamepad",
         title="Find Minecraft Installations",
-        subtitle="We'll scan PrismLauncher and the official Minecraft folder for Fabric 26.3 instances.",
+        subtitle="We'll scan PrismLauncher and the official Minecraft folder for Fabric instances.",
     )
     body = tk.Frame(parent, bg=COLORS["bg"], width=590)
     body.pack()
@@ -255,7 +256,8 @@ def render_player_detect_step(app: Any, parent: tk.Frame) -> None:
     if app.detected_targets:
         clients = app.detected_targets.get("clients", [])
         java_ver = app.detected_targets.get("java_version", "Unknown")
-        summary = f"Found {len(clients)} Fabric 26.3 instance(s). Java runtime: {java_ver}."
+        vers = ", ".join(sorted({str(c.get("mc_version") or "?") for c in clients})) if clients else "none"
+        summary = f"Found {len(clients)} Fabric instance(s) ({vers}). Java runtime: {java_ver}."
         tk.Label(
             ci, text=summary, bg=COLORS["bg"],
             fg=COLORS["success"] if clients else COLORS["text_secondary"],
@@ -270,12 +272,12 @@ def render_player_detect_step(app: Any, parent: tk.Frame) -> None:
 
 
 def render_player_select_step(app: Any, parent: tk.Frame) -> None:
-    """Player Step 2 — Select a compatible Minecraft Fabric 26.3 instance."""
+    """Player Step 2 — Select a compatible Minecraft Fabric instance."""
     render_step_header(
         parent,
         icon_name="folder",
         title="Select Minecraft Instance",
-        subtitle="Pick a detected Fabric 26.3 instance or browse directly to your instance folder.",
+        subtitle="Pick a detected Fabric instance or browse directly to your instance folder.",
     )
     body = tk.Frame(parent, bg=COLORS["bg"], width=590)
     body.pack()
@@ -288,10 +290,12 @@ def render_player_select_step(app: Any, parent: tk.Frame) -> None:
 
     for item in clients[:3]:
         p = item["path"]
+        mc_lbl = item.get("mc_version") or "Fabric"
+        title_txt = f"Minecraft {mc_lbl} Fabric ({item.get('launcher', 'Instance')})"
         RadioOptionCard(
             body,
             icon_name="gamepad",
-            title=item.get("launcher", "Fabric Instance"),
+            title=title_txt,
             subtitle=_short_path(p, 58),
             selected=(current_path == p),
             command=lambda path=p: app._pick_player_instance(path),
@@ -307,6 +311,27 @@ def render_player_select_step(app: Any, parent: tk.Frame) -> None:
         right_button_cmd=app._browse_folder,
     ).pack(fill="x", pady=(4, 8))
 
+    ver_row = tk.Frame(body, bg=COLORS["bg"])
+    ver_row.pack(fill="x", pady=(2, 8))
+    tk.Label(
+        ver_row,
+        text="Version Selection:",
+        bg=COLORS["bg"],
+        fg=COLORS["text_secondary"],
+        font=("DejaVu Sans", 9),
+    ).pack(side="left", padx=(0, 8))
+    supported = app._supported_mc_versions() if hasattr(app, "_supported_mc_versions") else ["26.3"]
+    ver_choices = ["Automatic (Recommended)", *supported]
+    if app.client_version_var.get() not in ver_choices:
+        app.client_version_var.set("Automatic (Recommended)")
+    ttk.Combobox(
+        ver_row,
+        textvariable=app.client_version_var,
+        values=ver_choices,
+        state="readonly",
+        width=26,
+    ).pack(side="left")
+
     InfoBanner(
         body,
         "For PrismLauncher, choose the instance root (the folder containing mmc-pack.json). For the default launcher, choose .minecraft.",
@@ -315,22 +340,23 @@ def render_player_select_step(app: Any, parent: tk.Frame) -> None:
 
 
 def render_player_compat_step(app: Any, parent: tk.Frame) -> None:
-    """Player Step 3 — Verify Minecraft 26.3, Fabric Loader, Fabric API 26.3, and Java compatibility."""
+    """Player Step 3 — Verify Minecraft, Fabric Loader, Fabric API, and Java compatibility."""
+    checks = app._inspect_player_compat()
+    mc_ver = checks.get("mc_version") or "Unknown"
     render_step_header(
         parent,
         icon_name="shield",
         title="Compatibility Check",
-        subtitle="Verifying Minecraft 26.3, Fabric Loader, Fabric API, and existing mods.",
+        subtitle=f"Verifying Minecraft {mc_ver}, Fabric Loader, Fabric API, and existing mods.",
     )
     body = tk.Frame(parent, bg=COLORS["bg"], width=590)
     body.pack()
 
-    checks = app._inspect_player_compat()
     rows: List[Tuple[str, str, str, str]] = [
         ("folder", "Instance Path", _short_path(app.folder_var.get()), "verified" if checks["dir_ok"] else "error"),
-        ("gamepad", "Fabric 26.3", checks["fabric_msg"], "verified" if checks["fabric_ok"] else "error"),
-        ("chip", "Fabric API 26.3", checks["fapi_msg"], "verified" if checks["fapi_ok"] else "error"),
-        ("server", "Mods Conflict", checks["conflict_msg"], "verified" if checks["conflict_ok"] else "warn"),
+        ("gamepad", f"Minecraft {mc_ver}", checks["fabric_msg"], "verified" if checks["fabric_ok"] else "error"),
+        ("chip", f"Fabric API ({mc_ver})", checks["fapi_msg"], "verified" if checks["fapi_ok"] else "error"),
+        ("server", "XyranSharing & Mods", checks["conflict_msg"], "verified" if checks["conflict_ok"] else "warn"),
     ]
     SummaryRowCard(body, title="Compatibility Report", rows=rows).pack(fill="x", pady=(0, 12))
 
@@ -349,6 +375,31 @@ def render_player_compat_step(app: Any, parent: tk.Frame) -> None:
                 radius=9,
                 right_arrow=True,
             ).pack(anchor="w")
+        elif checks.get("shared_profiles"):
+            btn_row = tk.Frame(body, bg=COLORS["bg"])
+            btn_row.pack(anchor="w")
+            RoundedButton(
+                btn_row,
+                text="Create Separate Profile Folder",
+                command=lambda c=checks: app._create_isolated_player_profile(c),
+                variant="secondary",
+                width=245,
+                height=36,
+                radius=9,
+                left_icon="folder",
+            ).pack(side="left", padx=(0, 8))
+            if checks.get("can_auto_install"):
+                app.player_autofix_btn = RoundedButton(
+                    btn_row,
+                    text="Auto-Install Missing Requirements",
+                    command=app._start_player_auto_fix,
+                    variant="primary",
+                    width=260,
+                    height=36,
+                    radius=9,
+                    left_icon="download",
+                )
+                app.player_autofix_btn.pack(side="left")
         elif checks.get("can_auto_install"):
             app.player_autofix_btn = RoundedButton(
                 body,
@@ -365,6 +416,9 @@ def render_player_compat_step(app: Any, parent: tk.Frame) -> None:
 
 def render_player_consent_step(app: Any, parent: tk.Frame) -> None:
     """Player Step 4 — Review installation & consent-based Vision permissions."""
+    checks = app._inspect_player_compat()
+    mc_ver = checks.get("mc_version") or "26.3"
+    art_name = checks.get("artifact_filename") or "XyranSharing.jar"
     render_step_header(
         parent,
         icon_name="check_circle",
@@ -375,7 +429,7 @@ def render_player_consent_step(app: Any, parent: tk.Frame) -> None:
     body.pack()
 
     rows: List[Tuple[str, str, str, str]] = [
-        ("gamepad", "Mod Artifact", "XyranSharing.jar (Fabric 26.3)", "verified"),
+        ("gamepad", "Mod Artifact", f"{art_name} → mods/XyranSharing.jar (Fabric {mc_ver})", "verified"),
         ("folder", "Destination", _short_path(app.folder_var.get()), "verified"),
         ("shield", "Privacy Rule", "Captures only on /xyran vision + !vision yes", "verified"),
     ]
@@ -415,7 +469,7 @@ def render_manage_screen(app: Any, parent: tk.Frame) -> None:
         parent,
         icon_name="wrench",
         title="Manage Installation",
-        subtitle="Repair, update, inspect installation info, or uninstall Xyran.",
+        subtitle="Repair, update, inspect installation info, or uninstall Xyran AI.",
     )
 
     body = tk.Frame(parent, bg=COLORS["bg"], width=610)
@@ -464,7 +518,7 @@ def render_manage_screen(app: Any, parent: tk.Frame) -> None:
     tabs_row.pack(fill="x", pady=(0, 10))
     for t_key, t_label in (
         ("overview", "Overview & Repair"),
-        ("update", "Update Xyran"),
+        ("update", "Update Xyran AI"),
         ("config", "Installation Info"),
         ("uninstall", "Uninstall"),
     ):
@@ -608,7 +662,7 @@ def render_manage_screen(app: Any, parent: tk.Frame) -> None:
             variable=app.uninstall_worker_var,
         ).pack(anchor="w", pady=(0, 12))
         RoundedButton(
-            pi, text="Uninstall Xyran...", command=app._start_manage_uninstall, variant="danger", height=36, radius=9
+            pi, text="Uninstall Xyran AI...", command=app._start_manage_uninstall, variant="danger", height=36, radius=9
         ).pack(anchor="w")
 
 

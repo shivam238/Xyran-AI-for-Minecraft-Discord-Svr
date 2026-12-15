@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Xyran Community Desktop Setup Wizard — minimalist light-mode entrypoint & coordinator."""
+"""Xyran AI — Minecraft Community Edition Desktop Setup Wizard."""
 from __future__ import annotations
 
 import json
@@ -52,6 +52,8 @@ from installer.state import (
     redact_secrets,
     resolve_project_root,
     updater_release,
+    compat_catalog,
+    compat_resolver,
     validate_discord_token,
     validate_optional_api_key,
     validate_server_folder_live,
@@ -61,7 +63,7 @@ from installer.theme import COLORS, PALETTE, apply_dpi_scaling, build_fonts, con
 
 
 class SetupWizardApp:
-    """Minimalist light-mode setup wizard preserving all Xyran Community capabilities."""
+    """Minimalist light-mode setup wizard for Xyran AI — Minecraft Community Edition."""
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -113,6 +115,8 @@ class SetupWizardApp:
         self.remote_export_var = tk.BooleanVar(value=False)
         self.folder_var = tk.StringVar(value="")
         self.detected_choice_var = tk.StringVar(value="")
+        self.server_version_var = tk.StringVar(value="Automatic (Recommended)")
+        self.client_version_var = tk.StringVar(value="Automatic (Recommended)")
 
         self.account_display_var = tk.StringVar(value="")
         self.cf_status_var = tk.StringVar(value="Not connected yet")
@@ -197,6 +201,8 @@ class SetupWizardApp:
         self.token_var.trace_add("write", lambda *_a: setattr(self, "discord_inspect_result", None))
         self.relay_token_var.trace_add("write", lambda *_a: setattr(self, "discord_inspect_result", None))
         self.folder_var.trace_add("write", lambda *_a: self._on_folder_text_changed())
+        self.server_version_var.trace_add("write", lambda *_a: self._on_folder_text_changed())
+        self.client_version_var.trace_add("write", lambda *_a: self._on_live_field_change())
 
     def _build_shell(self) -> None:
         # Top step progress indicator bar (no sidebar, no giant header)
@@ -550,6 +556,19 @@ class SetupWizardApp:
                 self.root.after(150, self._start_diagnose)
         self._on_live_field_change()
 
+    def _manual_server_mc_version(self) -> Optional[str]:
+        val = self.server_version_var.get().strip()
+        return None if (not val or val.startswith("Automatic")) else val
+
+    def _manual_client_mc_version(self) -> Optional[str]:
+        val = self.client_version_var.get().strip()
+        return None if (not val or val.startswith("Automatic")) else val
+
+    def _supported_mc_versions(self) -> List[str]:
+        if compat_catalog is not None:
+            return list(compat_catalog.supported_mc_versions())
+        return ["26.3"]
+
     def _refresh_folder_validation_ui(self) -> None:
         if not hasattr(self, "folder_status_slot") or not self.folder_status_slot.winfo_exists():
             return
@@ -558,9 +577,32 @@ class SetupWizardApp:
         raw = self.folder_var.get().strip()
         if not raw:
             return
-        res = validate_server_folder_live(raw, self.mode_var.get())
+        res = validate_server_folder_live(raw, self.mode_var.get(), manual_mc_version=self._manual_server_mc_version())
         if res["message"]:
             InfoBanner(self.folder_status_slot, res["message"], tone=res["tone"]).pack(fill="x")
+        srv_res = res.get("resolution")
+        if isinstance(srv_res, dict) and srv_res.get("supported"):
+            mc_v = srv_res.get("mc_version") or "?"
+            java_txt = "Compatible" if srv_res.get("java_ok") else f"Java {srv_res.get('java_required')}+ required"
+            art = srv_res.get("artifact") or {}
+            bridge_txt = f"Compatible build available ({art.get('artifact_filename', 'XyranBridge.jar')})" if art.get("path") else f"Build unavailable ({art.get('artifact_filename', '?')})"
+            via = srv_res.get("via") or {}
+            via_txt = "Detected (ViaVersion + ViaBackwards)" if (via.get("viaversion") and via.get("viabackwards")) else ("ViaVersion only" if via.get("viaversion") else "Native version only")
+            summary_line = (
+                f"Detected server: Paper {mc_v}   ·   Java: {java_txt}\n"
+                f"XyranBridge: {bridge_txt}   ·   Cross-version support: {via_txt}"
+            )
+            tk.Label(
+                self.folder_status_slot,
+                text=summary_line,
+                bg=COLORS["bg_secondary"],
+                fg=COLORS["text_secondary"],
+                font=("DejaVu Sans", 8),
+                justify="left",
+                anchor="w",
+                padx=10,
+                pady=6,
+            ).pack(fill="x", pady=(6, 0))
         if res.get("suggested_path"):
             sug = str(res["suggested_path"])
             sug_name = Path(sug).name
@@ -574,7 +616,8 @@ class SetupWizardApp:
                 font=("DejaVu Sans", 9, "bold"),
             ).pack(anchor="w", pady=(6, 0))
         elif res.get("can_setup_paper"):
-            btn_lbl = "Initialize Paper 26.3 Server" if res.get("has_paper_jar") else "Download & Setup Paper 26.3"
+            target_v = res.get("mc_version") or self._manual_server_mc_version() or "26.3"
+            btn_lbl = f"Initialize Paper {target_v} Server" if res.get("has_paper_jar") else f"Download & Setup Paper {target_v}"
             self.paper_setup_btn = RoundedButton(
                 self.folder_status_slot,
                 text=btn_lbl,
@@ -631,7 +674,7 @@ class SetupWizardApp:
         if step_key == "welcome":
             return True
         if step_key == "folder":
-            return bool(validate_server_folder_live(self.folder_var.get(), mode)["valid"])
+            return bool(validate_server_folder_live(self.folder_var.get(), mode, manual_mc_version=self._manual_server_mc_version())["valid"])
         if step_key == "cloudflare":
             return bool(self._selected_account_id())
         if step_key == "discord":
@@ -672,7 +715,7 @@ class SetupWizardApp:
         mode = self.mode_var.get()
 
         if step_key == "folder":
-            check = validate_server_folder_live(self.folder_var.get(), mode)
+            check = validate_server_folder_live(self.folder_var.get(), mode, manual_mc_version=self._manual_server_mc_version())
             if not check["valid"]:
                 return str(check["message"])
 
@@ -724,7 +767,7 @@ class SetupWizardApp:
         elif step_key == "player_select":
             raw = self.folder_var.get().strip()
             if not raw or not Path(raw).is_dir():
-                return "Select your existing Minecraft 26.3 Fabric instance folder."
+                return "Select your existing Minecraft Fabric instance folder."
 
         elif step_key == "player_compat":
             compat = self._inspect_player_compat()
@@ -1040,87 +1083,108 @@ class SetupWizardApp:
         raw = self.folder_var.get().strip()
         p = Path(raw) if raw else Path("")
         dir_ok = bool(raw and p.is_dir())
-        fabric_ok = False
-        fapi_ok = False
-        conflict_ok = True
-        is_paper_server = False
-        is_official_mc = False
-        fabric_msg = "Folder missing"
-        fapi_msg = "Mods folder missing"
-        conflict_msg = "No conflicting mod found"
-        fix_hint = "Select a valid Minecraft 26.3 Fabric instance with Fabric API installed."
+        if not dir_ok:
+            return {
+                "dir_ok": False,
+                "mc_version": None,
+                "fabric_ok": False,
+                "fapi_ok": False,
+                "conflict_ok": True,
+                "java_ok": False,
+                "is_paper_server": False,
+                "is_official_mc": False,
+                "can_auto_install": False,
+                "shared_profiles": [],
+                "duplicate_fapi": [],
+                "artifact_filename": "XyranSharing.jar",
+                "fabric_msg": "Folder missing",
+                "fapi_msg": "Mods folder missing",
+                "conflict_msg": "No conflicting mod found",
+                "fix_hint": "Select a valid Minecraft Fabric instance folder.",
+                "all_ok": False,
+            }
 
-        if dir_ok:
-            if controller is not None:
-                try:
-                    is_paper_server = bool(controller.paper(p))
-                except Exception:
-                    is_paper_server = False
+        is_paper_server = bool(controller is not None and controller.paper(p))
+        java_major = controller.detect_java_version()[0] if controller is not None else None
+        manual_mc = self._manual_client_mc_version()
+        dist_dir = getattr(controller, "ART", None) if controller is not None else None
+        info = (
+            compat_resolver.inspect_client_instance(
+                p,
+                manual_mc_version=manual_mc,
+                java_major=java_major,
+                dist_dir=dist_dir,
+            )
+            if compat_resolver is not None
+            else {}
+        )
 
-            mods_dir: Optional[Path] = None
-            meta = p / "mmc-pack.json"
-            if meta.is_file():
-                try:
-                    parts = {
-                        x["uid"]: x.get("version", "")
-                        for x in json.loads(meta.read_text(encoding="utf-8")).get("components", [])
-                    }
-                    fabric_ok = parts.get("net.minecraft") == "26.3" and bool(parts.get("net.fabricmc.fabric-loader"))
-                    fabric_msg = "PrismLauncher Fabric 26.3 detected" if fabric_ok else "Requires Minecraft 26.3 + Fabric Loader"
-                except Exception:
-                    fabric_msg = "Could not parse mmc-pack.json"
-                game = next((p / d for d in ("minecraft", ".minecraft") if (p / d).is_dir()), None)
-                if game:
-                    mods_dir = game / "mods"
-            else:
-                is_official_mc = (p / "launcher_profiles.json").is_file() or (p / "versions").is_dir()
-                try:
-                    fabric_ok = any(
-                        '"26.3"' in vf.read_text(encoding="utf-8", errors="ignore")
-                        and "fabric-loader" in vf.read_text(encoding="utf-8", errors="ignore")
-                        for vf in p.glob("versions/*/*.json")
-                        if vf.is_file() and vf.stat().st_size < 1_000_000
-                    )
-                except Exception:
-                    fabric_ok = False
-                fabric_msg = "Fabric Loader 26.3 detected" if fabric_ok else "Requires Minecraft 26.3 + Fabric Loader"
-                mods_dir = p / "mods"
+        mc_v = info.get("mc_version") or info.get("detected_mc_version") or "Unknown"
+        fabric_ok = bool(info.get("fabric_ok"))
+        fapi_ok = bool(info.get("fapi_ok"))
+        conflict_ok = bool(info.get("conflict_ok"))
+        java_ok = bool(info.get("java_ok"))
+        is_official_mc = info.get("launcher") == "Minecraft Launcher"
+        can_auto_install = bool(info.get("can_auto_install")) and not is_paper_server
+        art = info.get("artifact") or {}
+        art_name = str(art.get("artifact_filename") or "XyranSharing.jar")
+        art_available = art.get("path") is not None
 
-            if mods_dir and mods_dir.is_dir():
-                fapi_jars = list(mods_dir.glob("fabric-api-*+26.3.jar"))
-                fapi_ok = bool(fapi_jars)
-                fapi_msg = f"Found {fapi_jars[0].name}" if fapi_ok else "Install Fabric API for 26.3 in mods/"
-                other = [f for f in mods_dir.glob("*[Xx]yran*.jar") if f.name != "XyranSharing.jar"]
-                if other:
-                    conflict_ok = False
-                    conflict_msg = f"Existing mod found: {other[0].name}"
+        if fabric_ok:
+            fabric_msg = f"{info.get('launcher', 'Fabric')} {mc_v} (Loader {info.get('fabric_loader')})"
+        else:
+            fabric_msg = info.get("reason") or f"Requires Fabric Loader for {mc_v}"
 
-            if is_paper_server:
-                fix_hint = "This folder is a Paper 26.3 Server, not a Minecraft client. Switch to Server Setup or pick a client folder."
-            elif is_official_mc and not fabric_ok:
-                fix_hint = "Missing Fabric Loader 26.3 / Fabric API 26.3. Click 'Auto-Install Missing Requirements' below."
-            elif not fabric_ok:
-                fix_hint = "In PrismLauncher, enable Minecraft 26.3 + Fabric Loader, or select your .minecraft / Fabric 26.3 folder."
-            elif not fapi_ok:
-                fix_hint = "Missing Fabric API 26.3 in mods/. Click 'Auto-Install Missing Requirements' below."
-            elif not conflict_ok:
-                fix_hint = f"Remove conflicting {conflict_msg} before installing."
+        fapi_files = info.get("fapi_files") or []
+        dup_fapi = info.get("duplicate_fapi") or []
+        if dup_fapi:
+            fapi_msg = f"Duplicate/wrong Fabric API: {', '.join(dup_fapi)}"
+        elif fapi_ok and fapi_files:
+            fapi_msg = f"Found {fapi_files[0]}"
+        else:
+            fapi_msg = f"Install Fabric API for {mc_v} in mods/"
 
-        can_auto_install = dir_ok and not is_paper_server and ((fabric_ok and not fapi_ok) or is_official_mc and (not fabric_ok or not fapi_ok))
+        conflicts = info.get("conflicts") or []
+        if is_paper_server:
+            fix_hint = f"This folder is a Paper {mc_v} server, not a Minecraft client. Switch to Server Setup or pick a client folder."
+            conflict_msg = "Server folder selected"
+        elif conflicts:
+            conflict_msg = conflicts[0]
+            fix_hint = conflicts[0]
+        elif not fabric_ok and is_official_mc:
+            conflict_msg = "No conflicting mod found"
+            fix_hint = f"Missing Fabric Loader {mc_v} / Fabric API {mc_v}. Click 'Auto-Install Missing Requirements' below."
+        elif not fabric_ok:
+            conflict_msg = "No conflicting mod found"
+            fix_hint = f"In PrismLauncher, enable Minecraft {mc_v} + Fabric Loader, or select your .minecraft folder."
+        elif not fapi_ok:
+            conflict_msg = "No conflicting mod found"
+            fix_hint = f"Missing Fabric API {mc_v} in mods/. Click 'Auto-Install Missing Requirements' below."
+        elif not art_available:
+            conflict_msg = f"{art_name} unavailable"
+            fix_hint = f"XyranSharing build for Minecraft {mc_v} ({art_name}) is not present locally."
+        else:
+            conflict_msg = f"Compatible ({art_name})"
+            fix_hint = ""
 
         return {
-            "dir_ok": dir_ok,
+            "dir_ok": True,
+            "mc_version": mc_v,
             "fabric_ok": fabric_ok,
             "fapi_ok": fapi_ok,
-            "conflict_ok": conflict_ok,
+            "conflict_ok": conflict_ok and art_available,
+            "java_ok": java_ok,
             "is_paper_server": is_paper_server,
             "is_official_mc": is_official_mc,
             "can_auto_install": can_auto_install,
+            "shared_profiles": info.get("shared_profiles") or [],
+            "duplicate_fapi": dup_fapi,
+            "artifact_filename": art_name,
             "fabric_msg": fabric_msg,
             "fapi_msg": fapi_msg,
             "conflict_msg": conflict_msg,
             "fix_hint": fix_hint,
-            "all_ok": dir_ok and fabric_ok and fapi_ok and conflict_ok,
+            "all_ok": bool(fabric_ok and fapi_ok and conflict_ok and java_ok and art_available and not is_paper_server),
         }
 
     def _switch_to_server_with_folder(self) -> None:
@@ -1129,6 +1193,29 @@ class SetupWizardApp:
         self.mode_var.set("server")
         self._rebuild_steps()
         self._show_step(1)
+
+    def _create_isolated_player_profile(self, checks: Optional[Dict[str, Any]] = None) -> None:
+        if self.is_busy or controller is None:
+            return
+        base_dir = self.folder_var.get().strip()
+        if not base_dir or not Path(base_dir).is_dir():
+            self._show_validation("Select your .minecraft folder first.")
+            return
+        info = checks if isinstance(checks, dict) else self._inspect_player_compat()
+        target_mc = self._manual_client_mc_version() or info.get("mc_version") or "26.3"
+        if target_mc == "Unknown":
+            target_mc = "26.3"
+        try:
+            isolated = controller.create_isolated_client_gamedir(base_dir, mc_version=target_mc)
+            self.folder_var.set(str(isolated))
+            self._clear_validation()
+            self._show_step(self.current_step_index)
+            self._show_validation(
+                f"Prepared isolated Fabric {target_mc} profile folder at {isolated}.",
+                tone="info",
+            )
+        except Exception as exc:
+            self._show_validation(f"Could not create isolated profile folder: {exc}")
 
     def _start_player_auto_fix(self) -> None:
         if self.is_busy or controller is None:
@@ -1146,11 +1233,14 @@ class SetupWizardApp:
 
         def _worker() -> None:
             try:
+                target_mc = self._manual_client_mc_version() or checks.get("mc_version")
+                if not target_mc or target_mc == "Unknown":
+                    target_mc = "26.3"
                 if checks["is_official_mc"] and not checks["fabric_ok"]:
-                    controller.install_fabric_loader_official(folder)
+                    controller.install_fabric_loader_official(folder, mc_version=target_mc)
                 if not checks["fapi_ok"]:
-                    controller.install_fabric_api(folder)
-                self.ui_queue.put(("player_fix_ok", "Fabric 26.3 requirements installed cleanly."))
+                    controller.install_fabric_api(folder, mc_version=target_mc)
+                self.ui_queue.put(("player_fix_ok", f"Fabric {target_mc} requirements installed cleanly."))
             except Exception as exc:
                 self.ui_queue.put(("player_fix_err", str(exc)))
 
@@ -1163,21 +1253,22 @@ class SetupWizardApp:
         if not folder or not Path(folder).is_dir():
             self._show_validation("Choose an existing folder first.")
             return
+        target_mc = self._manual_server_mc_version() or "26.3"
         if not messagebox.askyesno(
             "Minecraft EULA",
-            "Initializing Paper 26.3 requires accepting Mojang's Minecraft EULA (https://aka.ms/MinecraftEULA).\n\nAccept EULA and download/prepare Paper 26.3 here?",
+            f"Initializing Paper {target_mc} requires accepting Mojang's Minecraft EULA (https://aka.ms/MinecraftEULA).\n\nAccept EULA and download/prepare Paper {target_mc} here?",
             parent=self.root,
         ):
             return
         self._clear_validation()
         self.is_busy = True
         if hasattr(self, "paper_setup_btn") and self.paper_setup_btn.winfo_exists():
-            self.paper_setup_btn.configure(state="disabled", text="Setting up Paper 26.3...")
+            self.paper_setup_btn.configure(state="disabled", text=f"Setting up Paper {target_mc}...")
         self._update_nav_buttons()
 
         def _worker() -> None:
             try:
-                self.ui_queue.put(("paper_setup_ok", controller.setup_paper_server(folder, accept_eula=True)))
+                self.ui_queue.put(("paper_setup_ok", controller.setup_paper_server(folder, accept_eula=True, mc_version=target_mc)))
             except Exception as exc:
                 self.ui_queue.put(("paper_setup_err", str(exc)))
 
@@ -1185,7 +1276,7 @@ class SetupWizardApp:
 
     def _open_notices_dialog(self) -> None:
         dlg = tk.Toplevel(self.root)
-        dlg.title("About & Privacy — Xyran Setup")
+        dlg.title("About & Privacy — Xyran AI")
         dlg.configure(bg=COLORS["bg"])
         dlg.transient(self.root)
         dlg.grab_set()
@@ -1193,7 +1284,7 @@ class SetupWizardApp:
         dlg.minsize(620, 420)
 
         tk.Label(
-            dlg, text="About Xyran & Privacy", bg=COLORS["bg"], fg=COLORS["text"],
+            dlg, text="About Xyran AI & Privacy", bg=COLORS["bg"], fg=COLORS["text"],
             font=("DejaVu Sans", 15, "bold"),
         ).pack(anchor="w", padx=22, pady=(18, 4))
         tk.Label(
@@ -1239,10 +1330,10 @@ class SetupWizardApp:
             content = notices_path.read_text(encoding="utf-8")
         else:
             content = (
-                "Xyran Community (Self-Hosted Minecraft AI)\n\n"
+                "Xyran AI — Minecraft Community Edition (Self-Hosted Minecraft AI)\n\n"
                 "- Credentials never leave your machine and are stored locally with 0600 permissions.\n"
                 "- Screen sharing (XyranSharing) is strictly consent-based: only on /xyran vision + !vision yes.\n"
-                "- Xyran never auto-restarts or modifies running worlds.\n"
+                "- Xyran AI never auto-restarts or modifies running worlds.\n"
                 "- DiscordSRV 1.30.5 runtime files follow DiscordSRV licensing terms."
             )
         txt.insert("1.0", content)
@@ -1522,6 +1613,7 @@ class SetupWizardApp:
             "account": self._selected_account_id(),
             "folder": self.folder_var.get().strip(),
             "mode": self.mode_var.get(),
+            "mc_version": self._manual_server_mc_version() or "",
             "token": self.token_var.get().strip(),
             "relay_token": self.relay_token_var.get().strip(),
             "ai_bot_id": self.ai_bot_id_var.get().strip(),
@@ -1570,9 +1662,10 @@ class SetupWizardApp:
 
         if mode == "client":
             folder = options["folder"]
+            target_mc = self._manual_client_mc_version()
             self._append_log(f"Installing XyranSharing.jar into {folder}")
             threading.Thread(
-                target=lambda: self._safe_exec(lambda: ("client_ok", controller.client(folder)), secrets_list),
+                target=lambda: self._safe_exec(lambda: ("client_ok", controller.client(folder, mc_version=target_mc)), secrets_list),
                 daemon=True,
             ).start()
             return
@@ -1580,7 +1673,7 @@ class SetupWizardApp:
         if mode == "uninstall":
             folder = options["folder"]
             del_worker = self.uninstall_worker_var.get()
-            self._append_log(f"Uninstalling Xyran from {folder}")
+            self._append_log(f"Uninstalling Xyran AI from {folder}")
             threading.Thread(
                 target=lambda: self._safe_exec(
                     lambda: ("exec_ok", controller.uninstall(folder, delete_worker=del_worker)), secrets_list
@@ -1599,13 +1692,26 @@ class SetupWizardApp:
             channel = self.update_channel_var.get().strip()
 
             def _do_update() -> Tuple[str, Any]:
+                srv_check = validate_server_folder_live(folder, "repair", manual_mc_version=self._manual_server_mc_version())
+                target_mc = srv_check.get("mc_version")
+                inst_ver = getattr(controller, "VERSION", "0.2.0")
                 self.ui_queue.put(("progress", "Verifying Ed25519 release signature"))
-                feed = updater_release.discover_feed(rel_src, pub_path, expected_channel=channel)
+                feed = updater_release.discover_feed(
+                    rel_src,
+                    pub_path,
+                    expected_channel=channel,
+                    expected_minecraft=target_mc,
+                    installer_version=inst_ver,
+                )
                 self.ui_queue.put(("progress", f"Applying Xyran v{feed['version']}"))
-                rc = updater_release.main([
+                argv = [
                     "apply", "--release-dir", rel_src, "--target-dir", folder,
                     "--public-key", str(pub_path), "--channel", channel, "--layout", "server",
-                ])
+                    "--installer-version", inst_ver,
+                ]
+                if target_mc:
+                    argv.extend(["--minecraft-version", str(target_mc)])
+                rc = updater_release.main(argv)
                 if rc != 0:
                     raise RuntimeError("Update command exited with non-zero status.")
                 return (
@@ -1613,6 +1719,7 @@ class SetupWizardApp:
                     {
                         "Release Signature": "Verified (Ed25519)",
                         "Version": str(feed["version"]),
+                        "Minecraft": str(target_mc or "Auto"),
                         "Paper Bridge": "Updated (restart server)",
                         "Keys & Memory": "Preserved",
                     },
@@ -1998,7 +2105,7 @@ class SetupWizardApp:
 
 
 def main() -> None:
-    """Launch the Xyran Setup wizard."""
+    """Launch the Xyran AI — Minecraft Community Edition setup wizard."""
     root = tk.Tk()
     SetupWizardApp(root)
     root.mainloop()

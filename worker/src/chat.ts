@@ -6,7 +6,7 @@ export type Config = {
       : WorkerBindings[K];
 } & {
   DISCORD_TOKEN?: string;
-  INSTALL_ID: string;
+  INSTALL_ID?: string;
   MONITOR_KEY?: string;
   PAPER_KEY?: string;
   VISION_KEY?: string;
@@ -110,15 +110,17 @@ export function clean(raw: string, long = false) {
     .replace(/[\p{Cf}\p{Cc}]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
+  const unsafeDomain =
+    /(?:https?:|www\.|ftp:|[a-zA-Z0-9-]+\.(?:com|net|org|io|gg|dev|xyz|app|co|me|ai|in|invalid|edu|gov|tv|uk|de|fr|ru|info|biz)\b)/i;
   if (
     !value ||
-    /^[!/#.$?>-]|(?:https?:|www\.|[\p{L}\d-]+\.[\p{L}]{2,})|[\w-]{40,}/iu.test(
-      value,
-    )
+    /^[!/#.$?>-]|[\w-]{40,}/iu.test(value) ||
+    unsafeDomain.test(value) ||
+    /[a-zA-Z0-9-]+\.[a-z]{2,}(?=$|[^a-zA-Z])/.test(value)
   )
     return "";
   const safe = value.replace(/[@<>*_~\x60|\\]/g, "").trim();
-  if (/^[!/#.$?>-]|[a-z0-9-]+\.[a-z]{2,}|\b(?:https?|ftp):/i.test(safe))
+  if (/^[!/#.$?>-]|\b(?:https?|ftp):/i.test(safe) || unsafeDomain.test(safe) || /[a-z0-9-]+\.[a-z]{2,}(?=$|[^a-zA-Z])/.test(safe))
     return "";
   const chars = Array.from(safe),
     limit = long ? 650 : 180;

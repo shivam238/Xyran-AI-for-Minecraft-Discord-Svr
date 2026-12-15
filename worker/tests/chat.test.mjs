@@ -1224,10 +1224,13 @@ test("VisionStore consumes screenshots once and rejects stale screenshots from e
   store.put("riverleaf", "LEFTOVER_HELLO", 1000);
   assert.equal(store.take("riverleaf", 12000 - 5000, 12100), undefined);
   // Fresh upload at t=12300 for the t=12000 question is accepted once (even slightly before q.time)
-  store.put("riverleaf", "NEW_LOC_2", 11800);
-  const second = store.take("riverleaf", 12000 - 5000, 12300);
+  store.put("riverleaf", "NEW_LOC_2", 11800, undefined, "probe_q2");
+  // Mismatched probe hash (rapid second question) must NOT consume q2's frame
+  assert.equal(store.take("riverleaf", 12000 - 5000, 12250, "probe_q3"), undefined);
+  // Matching probe hash consumes q2's frame cleanly
+  const second = store.take("riverleaf", 12000 - 5000, 12300, "probe_q2");
   assert.equal(second?.base64, "NEW_LOC_2");
-  assert.equal(store.take("riverleaf", 12000 - 5000, 12400), undefined);
+  assert.equal(store.take("riverleaf", 12000 - 5000, 12400, "probe_q2"), undefined);
 });
 test("broad food item queries scan full inventory so cooked variants are never missed", async (t) => {
   const { db } = memory(),

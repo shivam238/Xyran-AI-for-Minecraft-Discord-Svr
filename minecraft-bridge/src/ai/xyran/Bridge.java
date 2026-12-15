@@ -111,14 +111,14 @@ public final class Bridge extends JavaPlugin implements Listener {
     }
 
     @Override public void onEnable() {
-        registerCommand("xyran", "Xyran bridge status", new BasicCommand() {
+        registerCommand("xyran", "Xyran AI bridge status", new BasicCommand() {
             @Override public String permission() { return "xyran.use"; }
             @Override public void execute(CommandSourceStack source, String[] args) {
                 if (source.getSender() instanceof Player p && (p.isOp() || p.hasPermission("xyran.use"))) {
                     if (args.length == 1 && args[0].equalsIgnoreCase("vision")) { grant(p); return; }
                     if (args.length == 1 && args[0].equalsIgnoreCase("status")) {
                         var active = session(p).sharing;
-                        p.sendMessage("Xyran cloud link: " + (link != null && link.online() ? "connected" : "offline"));
+                        p.sendMessage("Xyran AI cloud link: " + (link != null && link.online() ? "connected" : "offline"));
                         p.sendMessage("Vision: " + (!visionKey.isEmpty() && !origin.isEmpty() ? "configured (/xyran vision)" : "unavailable"));
                         p.sendMessage("Shared topics (" + active.size() + "/" + TOPICS.size() + "): " + (active.isEmpty() ? "none" : String.join(", ", active)));
                         return;
@@ -664,7 +664,7 @@ public final class Bridge extends JavaPlugin implements Listener {
         } catch (java.security.GeneralSecurityException error) { p.sendMessage("Vision authorization unavailable."); }
     }
     @EventHandler public void onJoin(PlayerJoinEvent event) {
-        event.getPlayer().sendMessage("Xyran Sharing: /xyran vision prepares one optional game screenshot.");
+        event.getPlayer().sendMessage("Xyran AI Sharing: /xyran vision prepares one optional game screenshot.");
     }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void broken(BlockBreakEvent e) { session(e.getPlayer()).activity.record(now() / 1000, 0, material(e.getBlock().getType())); }

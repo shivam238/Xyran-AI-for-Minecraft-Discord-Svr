@@ -1,6 +1,6 @@
 # Feature Parity & Verification Matrix
 
-| Capability | Reference Implementation | Community Implementation | Prerequisites | Local Verification | Remaining Live Gate |
+| Capability | Reference Implementation | Minecraft Community Edition | Prerequisites | Local Verification | Remaining Live Gate |
 |---|---|---|---|---|---|
 | Hinglish/English personality, triggers, follow-ups | `prompts/personality.md`, `chat.ts`, `conversation.ts`, `grounding.ts` | Preserved + optional `DISPLAY_NAME`, `LANGUAGE_MODE`, `PERSONALITY_NOTE` | Owner Worker + Discord bots | 117/117 `chat.test.mjs` pass | Real LLM wording/latency on live account |
 | External routing, failover, budgets, cooldowns | `external.ts`, `provider.ts` | Preserved (personal HTTP-Referer removed) + `probe_providers` | Owner API keys + AI binding | Mock failover/budget tests + HTTP mock probe tests | Live API key quota verification |
@@ -9,4 +9,4 @@
 | Live Paper telemetry, surveys, logs, per-topic consent | `Bridge.java`, `Activity.java`, `Survey.java`, `Link.java`, `live.ts` | Preserved + `allowsTopic` helper, `/xyran status`, log token scrubbing | Paper 26.3, Java 25, `/xyran` session opt-in | Java 25 compile + `ai.xyran.Test` assertions + `workerd` WS test | Live Paper 26.3 server gameplay & disconnect test |
 | Scoped Vision consent & render-target upload | `Sharing.java`, `community.ts`, `VisionStore` | Scoped per-player HMAC grant + durable SQLite replay protection + `!vision status` | Fabric 26.3, Fabric API, `/xyran vision` + `!vision yes`, vision model | Java 25 compile + `workerd` DO restart replay test | Live Fabric client render capture & vision model reply |
 | Setup Wizard, Repair, Rollback, Uninstall, Export | Manual scripts in reference | `deployment/controller.py` + `installer/app.py` + Linux PyInstaller binary + Win workflow | Owner Cloudflare OAuth + Discord bots | Controller unit tests + withdrawn Tkinter GUI smoke test | Live Cloudflare OAuth deploy & clean Windows/Fedora VM run |
-| Signed Updates & Master Dashboard | N/A (new in Community) | `updater/release.py` (Ed25519) + `master-dashboard/app.py` + pairing/revocation | Offline Ed25519 keys; opt-in `MONITOR_KEY` | Updater tamper/fault/rollback tests + `workerd` A/B upgrade & revocation tests | Live GitHub Releases static feed upgrade test |
+| Signed Updates | N/A (new in Minecraft Community Edition) | `updater/release.py` (Ed25519) + pairing/revocation | Offline Ed25519 keys | Updater tamper/fault/rollback tests + `workerd` A/B upgrade & revocation tests | Live GitHub Releases static feed upgrade test |

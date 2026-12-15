@@ -1,4 +1,4 @@
-"""Centralized light-mode design tokens, typography, and ttk styling for Xyran Setup."""
+"""Centralized light-mode design tokens, typography, and ttk styling for Xyran AI."""
 from __future__ import annotations
 
 import platform

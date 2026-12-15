@@ -1,4 +1,4 @@
-import {visionPlayer} from "./community";
+import { editionInstallId, visionPlayer } from "./edition";
 import { acknowledgementReply, isAcknowledgement } from "./grounding";
 import type { Note } from "./recall";
 import {
@@ -851,7 +851,7 @@ export class VisionStore {
 
   request(player: string, key: string) {
     const id = player.toLowerCase();
-    this.requests.set(id, {key, until: Date.now() + 5000});
+    this.requests.set(id, {key, until: Date.now() + 10000});
     this.listeners.get(id)?.();
   }
   requested(player: string, key: string) {
@@ -878,7 +878,7 @@ export class VisionStore {
 
   private entries = new Map<
     string,
-    VisionImage & { receivedAt: number; expires: number }
+    VisionImage & { receivedAt: number; expires: number; probe?: string }
   >();
 
   private prune(now: number) {
@@ -886,7 +886,7 @@ export class VisionStore {
       if (v.expires <= now) this.entries.delete(k);
   }
 
-  put(player: string, base64: string, now = Date.now(), state?: string) {
+  put(player: string, base64: string, now = Date.now(), state?: string, probe?: string) {
     this.prune(now);
     this.entries.set(player.toLowerCase(), {
       state,
@@ -894,6 +894,7 @@ export class VisionStore {
       base64,
       receivedAt: now,
       expires: now + 30000,
+      probe,
     });
   }
 
@@ -901,12 +902,16 @@ export class VisionStore {
     player: string,
     minReceivedAt = 0,
     now = Date.now(),
+    expectedProbe?: string,
   ): VisionImage | undefined {
     this.prune(now);
     const key = player.toLowerCase();
     const hit = this.entries.get(key);
     if (!hit) return undefined;
-    if (hit.receivedAt < minReceivedAt || (minReceivedAt && hit.receivedAt > minReceivedAt + 12000 && !this.requests.has(key))) {
+    if (expectedProbe && hit.probe && hit.probe !== expectedProbe) {
+      return undefined;
+    }
+    if (hit.receivedAt < minReceivedAt || (minReceivedAt && hit.receivedAt > minReceivedAt + 35000 && !this.requests.has(key))) {
       this.entries.delete(key);
       return undefined;
     }
@@ -923,13 +928,14 @@ export class Xyran extends DurableObject<Config> {
   chat = new Chat(this.db, this.env, this.paper, async (player, questionTime, prompt) => {
     if (!this.env.VISION_KEY || this.env.VISION_ENABLED === "false") return undefined;
     const minReceivedAt = questionTime ? questionTime - 5000 : 0;
-    const first = this.visions.take(player, minReceivedAt);
+    const expectedProbe = prompt ? await frameKey(prompt) : undefined;
+    const first = this.visions.take(player, minReceivedAt, Date.now(), expectedProbe);
     if (first) return first;
-    if (prompt) this.visions.request(player, await frameKey(prompt));
+    if (expectedProbe) this.visions.request(player, expectedProbe);
     try {
-      for (let i = 0; i < 45; i++) {
+      for (let i = 0; i < 95; i++) {
         await sleep(100);
-        const hit = this.visions.take(player, minReceivedAt);
+        const hit = this.visions.take(player, minReceivedAt, Date.now(), expectedProbe);
         if (hit) return hit;
       }
       return undefined;
@@ -945,10 +951,10 @@ export class Xyran extends DurableObject<Config> {
       if (request.method !== "GET" || !await authorizedBearer(request,key)) return new Response(null,{status:404});
       if (path.endsWith("/verify")) {
         if (!this.gateway.ready && !this.gateway.state.fatal) this.ctx.waitUntil(this.health());
-        return Response.json({install_id:this.env.INSTALL_ID,version:"0.1.0",protocol:1,
+        return Response.json({install_id:editionInstallId(this.env),version:"0.1.0",protocol:1,
           bridge:this.paper.connected(),discord:this.gateway.ready,discord_fatal:this.gateway.state.fatal ?? null,checked_at:Date.now()}, {headers:{"Cache-Control":"no-store"}});
       }
-      return Response.json({install_id:this.env.INSTALL_ID,version:"0.1.0",protocol:1,
+      return Response.json({install_id:editionInstallId(this.env),version:"0.1.0",protocol:1,
         bridge:this.paper.connected(),discord:this.gateway.ready,checked_at:Date.now()}, {headers:{"Cache-Control":"no-store"}});
     }
     if (path === "/client/v1/vision") {
@@ -992,7 +998,7 @@ export class Xyran extends DurableObject<Config> {
         this.usedGrants.set(grant, grantExpiry);
         this.db.set(grantKey, grantExpiry);
         this.visions.end(body.player);
-        this.visions.put(body.player, body.image, nowMs, state);
+        this.visions.put(body.player, body.image, nowMs, state, body.probe);
         return new Response(null, { status: 204 });
       } catch {
         return new Response(null, { status: 400 });
@@ -1045,9 +1051,9 @@ export default {
         ? request.method === "GET" && await authorizedBearer(request,path.endsWith("/status") ? env.MONITOR_KEY : env.PAPER_KEY)
         : await authorized(request, env.PAPER_KEY);
     if (!ok) return new Response(null, { status: 404 });
-    return env.SMP.getByName(env.INSTALL_ID).fetch(request);
+    return env.SMP.getByName(editionInstallId(env)).fetch(request);
   },
   async scheduled(_: ScheduledController, env: Config) {
-    if (enabled(env)) await env.SMP.getByName(env.INSTALL_ID).health();
+    if (enabled(env)) await env.SMP.getByName(editionInstallId(env)).health();
   },
 };

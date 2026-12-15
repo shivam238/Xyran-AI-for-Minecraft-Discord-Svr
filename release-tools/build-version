@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Build one specific Minecraft version target for XyranBridge and/or XyranSharing."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from compatibility import catalog as compat_catalog  # noqa: E402
+
+
+def _slug(mc_version: str) -> str:
+    return "v" + mc_version.replace(".", "_")
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build Xyran artifacts for a single Minecraft version.")
+    parser.add_argument("version", help="Exact Minecraft version (e.g. 26.3, 1.21.4, 1.20.1)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--server-only", action="store_true", help="Build only XyranBridge")
+    mode.add_argument("--client-only", action="store_true", help="Build only XyranSharing")
+    parser.add_argument("--no-stage", action="store_true", help="Do not copy built JARs into dist/")
+    args = parser.parse_args()
+
+    cat = compat_catalog.load_versions_catalog()
+    if args.version not in cat.get("versions", {}):
+        supported = ", ".join(cat.get("target_order", []))
+        print(f"Unsupported Minecraft version '{args.version}'. Supported: {supported}", file=sys.stderr)
+        return 2
+
+    slug = _slug(args.version)
+    tasks = [":minecraft-common:check"]
+    if not args.client_only:
+        tasks.append(f":minecraft-bridge:{slug}:build")
+    if not args.server_only:
+        tasks.append(f":minecraft-client:{slug}:build")
+
+    cmd = ["gradle", *tasks, "--no-daemon"]
+    print("+", " ".join(cmd), flush=True)
+    proc = subprocess.run(cmd, cwd=str(ROOT))
+    if proc.returncode != 0:
+        return proc.returncode
+
+    dist_dir = ROOT / "dist"
+    dist_dir.mkdir(parents=True, exist_ok=True)
+    built = []
+    if not args.client_only:
+        jar = ROOT / "minecraft-bridge" / "versions" / args.version / "build" / "libs" / f"XyranBridge-{args.version}.jar"
+        if not jar.is_file():
+            print(f"Missing expected output: {jar}", file=sys.stderr)
+            return 3
+        if not args.no_stage:
+            dst = dist_dir / jar.name
+            shutil.copy2(jar, dst)
+            if args.version == cat.get("default_target", "26.3"):
+                shutil.copy2(jar, dist_dir / "XyranBridge.jar")
+        built.append(jar)
+
+    if not args.server_only:
+        jar = ROOT / "minecraft-client" / "versions" / args.version / "build" / "libs" / f"XyranSharing-{args.version}.jar"
+        if not jar.is_file():
+            print(f"Missing expected output: {jar}", file=sys.stderr)
+            return 3
+        if not args.no_stage:
+            dst = dist_dir / jar.name
+            shutil.copy2(jar, dst)
+            if args.version == cat.get("default_target", "26.3"):
+                shutil.copy2(jar, dist_dir / "XyranSharing.jar")
+        built.append(jar)
+
+    for jar in built:
+        print(f"{_sha256(jar)}  {jar.name} ({jar.stat().st_size} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

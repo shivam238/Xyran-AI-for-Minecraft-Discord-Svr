@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "xyran_sharing",
+  "version": "${version}",
+  "name": "Xyran AI Sharing",
+  "environment": "client",
+  "description": "Optional consent-based screenshot vision mod for Xyran AI — Minecraft Community Edition.",
+  "entrypoints": {
+    "client": ["ai.xyran.client.Sharing"]
+  },
+  "depends": {
+    "minecraft": "${mc_version}",
+    "fabricloader": "${loader_min}",
+    "fabric-api": "*",
+    "java": "${java_min}"
+  }
+}

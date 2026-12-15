@@ -56,8 +56,14 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(res["Fabric client"], "Installed")
         self.assertTrue((inst / "minecraft/mods/XyranSharing.jar").is_file())
 
-        # Wrong Minecraft version rejected
-        bad_ver = create_prism_fabric_fixture(self.base / "prism-old", with_fabric_api=True, mc_version="1.21.4")
+        # Supported multi-version Fabric 1.21.4 installs cleanly
+        ok_1214 = create_prism_fabric_fixture(self.base / "prism-1214", with_fabric_api=True, mc_version="1.21.4")
+        res_1214 = controller.client(str(ok_1214))
+        self.assertEqual(res_1214["Fabric client"], "Installed")
+        self.assertTrue((ok_1214 / "minecraft/mods/XyranSharing.jar").is_file())
+
+        # Unsupported Minecraft version rejected
+        bad_ver = create_prism_fabric_fixture(self.base / "prism-old", with_fabric_api=True, mc_version="1.19.4")
         with self.assertRaises(ValueError):
             controller.client(str(bad_ver))
 

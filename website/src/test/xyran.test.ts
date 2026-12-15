@@ -14,6 +14,7 @@ import {
 } from "../data/product";
 import { media } from "../data/media";
 import { canonicalUrl, siteUrl } from "../data/site";
+import { CATALOG_META, COMPATIBILITY_MATRIX, MC_TARGETS } from "../data/compatibility";
 
 describe("Xyran product rules", () => {
   it("shows small release files in KB instead of 0.0 MB", () => {
@@ -91,5 +92,24 @@ describe("Download availability", () => {
   it("offers the release page if the asset or release is missing", () => {
     expect(resolveDownload(release, "other.zip")).toEqual({ kind: "missing", href: releasesUrl });
     expect(resolveDownload(null, name)).toEqual({ kind: "unverified", href: releasesUrl });
+  });
+});
+
+describe("Multi-version catalog integration", () => {
+  it("lists all eight supported Minecraft targets and 64 compatibility matrix entries", () => {
+    expect(CATALOG_META.xyranProtocol).toBe(1);
+    expect(MC_TARGETS.map((t) => t.mcVersion)).toEqual([
+      "26.3",
+      "26.2",
+      "26.1.2",
+      "1.21.11",
+      "1.21.8",
+      "1.21.4",
+      "1.21.1",
+      "1.20.1",
+    ]);
+    expect(COMPATIBILITY_MATRIX).toHaveLength(64);
+    const oldest = MC_TARGETS.find((t) => t.mcVersion === "1.20.1");
+    expect(oldest?.javaMin).toBe(17);
   });
 });

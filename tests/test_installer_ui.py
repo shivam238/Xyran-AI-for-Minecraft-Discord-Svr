@@ -1,4 +1,4 @@
-"""Comprehensive tests for the redesigned light-mode Xyran Setup Wizard UI."""
+"""Comprehensive tests for the redesigned light-mode Xyran AI — Minecraft Community Edition setup wizard UI."""
 from __future__ import annotations
 
 import json

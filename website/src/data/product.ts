@@ -66,7 +66,7 @@ export const faqs = [
   ],
   [
     "Which Minecraft versions are supported?",
-    "The current setup targets Minecraft Paper 26.3 with Java 25+. Player Vision uses Minecraft 26.3 and Fabric Loader 0.19.0 or newer with compatible Fabric API. Confirm compatibility in the latest release notes.",
+    "Xyran supports Paper and Fabric across Minecraft 26.3, 26.2, 26.1.2, 1.21.11, 1.21.8, 1.21.4, 1.21.1, and 1.20.1. Java 25+ is required for 26.x, Java 21+ for 1.21.x, and Java 17+ for 1.20.1. Cross-version connections work cleanly with ViaVersion and ViaBackwards.",
   ],
   [
     "Do players need to install mods?",
@@ -183,11 +183,16 @@ export const providers = ["Google Gemini", "OpenAI", "OpenRouter", "Cloudflare W
 export const requirements = {
   server: [
     "Minecraft Paper 26.3",
-    "Java 25 or newer",
+    "Also supports Paper 26.2, 26.1.2, 1.21.11, 1.21.8, 1.21.4, 1.21.1, and 1.20.1",
+    "Java 25+ (26.x), Java 21+ (1.21.x), or Java 17+ (1.20.1)",
     "Windows 10/11 (64-bit) or a modern 64-bit Linux desktop",
   ],
   linux: "Linux needs GLIBC 2.38 or newer, for example Ubuntu 24.04+, Fedora 39+ or Arch.",
-  player: ["Minecraft 26.3", "Fabric Loader 0.19.0 or newer", "Fabric API for 26.3"],
+  player: [
+    "Minecraft Java 26.3, 26.2, 26.1.2, 1.21.11, 1.21.8, 1.21.4, 1.21.1, or 1.20.1",
+    "Fabric Loader 0.19.0+ (26.x) or 0.16.0+ (1.21.x / 1.20.1)",
+    "Fabric API matching your exact Minecraft instance version",
+  ],
 };
 export type ReleaseAsset = {
   name: string;

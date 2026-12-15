@@ -16,8 +16,8 @@ OUT_TAR = DIST / "Xyran-Setup-Linux.tar.gz"
 _FIXED_TIME = 1765756800  # 2026-12-15T00:00:00Z
 
 README_WINDOWS = (
-    "Xyran-AI for Minecraft-Discord-Svr (Windows Launcher Package)\r\n"
-    "==============================================================\r\n\r\n"
+    "Xyran AI — Minecraft Community Edition (Windows Launcher Package)\r\n"
+    "=================================================================\r\n\r\n"
     "How to launch:\r\n"
     "1. Extract this entire ZIP folder (Right-click -> Extract All...).\r\n"
     "2. Double-click Run-Xyran-Setup.bat\r\n\r\n"
@@ -30,8 +30,8 @@ README_WINDOWS = (
 )
 
 README_LINUX = (
-    "Xyran-AI for Minecraft-Discord-Svr (Linux Portable Launcher Package)\n"
-    "====================================================================\n\n"
+    "Xyran AI — Minecraft Community Edition (Linux Portable Launcher Package)\n"
+    "========================================================================\n\n"
     "How to launch (works on older GLIBC distros and ARM64 too):\n"
     "1. tar -xzf Xyran-Setup-Linux.tar.gz\n"
     "2. cd Xyran-Setup-Linux\n"
@@ -59,8 +59,14 @@ def _collect_common_entries() -> List[Tuple[str, bytes]]:
     entries: List[Tuple[str, bytes]] = []
     for art in ("worker.mjs", "XyranBridge.jar", "XyranSharing.jar"):
         entries.append((f"dist/{art}", (DIST / art).read_bytes()))
+    for jar in sorted(DIST.glob("Xyran*-*.jar")):
+        entries.append((f"dist/{jar.name}", jar.read_bytes()))
     for py in sorted((ROOT / "installer").glob("*.py")):
         entries.append((f"installer/{py.name}", py.read_bytes()))
+    for cfile in sorted((ROOT / "compatibility").rglob("*")):
+        if cfile.is_file() and "__pycache__" not in cfile.parts:
+            rel_c = str(cfile.relative_to(ROOT)).replace("\\", "/")
+            entries.append((rel_c, cfile.read_bytes()))
     for rel in (
         "deployment/controller.py",
         "deployment/preset.json",
@@ -121,18 +127,10 @@ def build_tar_gz(common: List[Tuple[str, bytes]]) -> Path:
 
 def refresh_sha256sums() -> None:
     lines = []
-    for name in (
-        "XyranBridge.jar",
-        "XyranSharing.jar",
-        "worker.mjs",
-        "Xyran-Setup-linux-x64",
-        "Xyran-Setup-Windows.zip",
-        "Xyran-Setup-Linux.tar.gz",
-    ):
-        target = DIST / name
-        if target.is_file():
-            digest = hashlib.sha256(target.read_bytes()).hexdigest()
-            lines.append(f"{digest}  {name}")
+    for item in sorted(DIST.iterdir()):
+        if item.is_file() and item.name != "SHA256SUMS" and not item.name.endswith(".sig"):
+            digest = hashlib.sha256(item.read_bytes()).hexdigest()
+            lines.append(f"{digest}  {item.name}")
     (DIST / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
