@@ -12,6 +12,7 @@ DefaultDirName={autopf}\XyranCommunity
 DisableProgramGroupPage=yes
 OutputDir=..\dist
 OutputBaseFilename=Xyran-Setup
+SetupIconFile=..\release-tools\xyran-logo.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

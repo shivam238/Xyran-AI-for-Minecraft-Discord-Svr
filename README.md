@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="website/public/xyran-logo.png" alt="Xyran AI Logo" width="120" />
+</p>
+
 # Xyran AI — Minecraft Community Edition
 
 Self-hosted AI companion setup & bridge for **Minecraft Paper 26.3**, **Fabric 26.3** (optional Player Vision), **Discord** (two-bot DiscordSRV architecture), and **Cloudflare Workers + Durable Objects** (`Xyran-AI-for-Minecraft-Discord-Svr`).

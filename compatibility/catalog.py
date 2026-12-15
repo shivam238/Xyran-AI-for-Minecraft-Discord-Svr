@@ -187,15 +187,17 @@ def refresh_catalog_artifacts(
                     art_path = legacy
             sha = _sha256_file(art_path) if art_path.is_file() else ""
             size = art_path.stat().st_size if art_path.is_file() else 0
+            edition = str(cat.get("edition", "community"))
+            min_installer = str(cat.get("min_installer_version", "0.2.0"))
             rec: Dict[str, Any] = {
-                "edition": cat["edition"],
+                "edition": edition,
                 "component": comp,
                 "mc_version": mc_ver,
                 "supported_platform": role_meta["platform"],
                 "java_requirement": f">={role_meta['java_min']}",
                 "xyran_version": role_meta["xyran_version"],
                 "supported_communication_protocol": int(role_meta["protocol"]),
-                "min_installer_version": cat["min_installer_version"],
+                "min_installer_version": min_installer,
                 "artifact_filename": art_name,
                 "installed_filename": role_meta["installed_filename"],
                 "artifact_location": f"dist/{art_name}",
@@ -215,13 +217,13 @@ def refresh_catalog_artifacts(
     # Also record worker bundle
     worker_path = base_dist / "worker.mjs"
     artifacts["worker:shared"] = {
-        "edition": cat["edition"],
+        "edition": str(cat.get("edition", "community")),
         "component": "worker",
         "mc_version": "all",
         "supported_platform": "cloudflare-workers",
-        "xyran_version": cat["xyran_app_version"],
-        "supported_communication_protocol": int(cat["xyran_protocol"]),
-        "min_installer_version": cat["min_installer_version"],
+        "xyran_version": str(cat.get("xyran_app_version", "0.2.1")),
+        "supported_communication_protocol": int(cat.get("xyran_protocol", 1)),
+        "min_installer_version": str(cat.get("min_installer_version", "0.2.0")),
         "artifact_filename": "worker.mjs",
         "installed_filename": "worker.mjs",
         "artifact_location": "dist/worker.mjs",

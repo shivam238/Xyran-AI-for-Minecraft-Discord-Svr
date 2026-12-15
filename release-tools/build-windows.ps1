@@ -12,7 +12,8 @@ foreach ($artifact in @("dist\worker.mjs", "dist\XyranBridge.jar", "dist\XyranSh
 $Work = Join-Path $Root ".build\pyinstaller-win"
 $Stage = Join-Path $Root ".build\pyinstaller-win-stage"
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $Work, $Stage
-New-Item -ItemType Directory -Force -Path "$Work", "$Stage\dist", "$Stage\deployment", "$Stage\updater", "$Stage\compatibility" | Out-Null
+New-Item -ItemType Directory -Force -Path "$Work", "$Stage\dist", "$Stage\deployment", "$Stage\updater", "$Stage\compatibility", "$Stage\installer\assets" | Out-Null
+Copy-Item "installer\assets\*" "$Stage\installer\assets\"
 
 Copy-Item "dist\worker.mjs", "dist\XyranBridge.jar", "dist\XyranSharing.jar" "$Stage\dist\"
 Copy-Item "deployment\controller.py", "deployment\preset.json", "deployment\protection.json" "$Stage\deployment\"
@@ -26,6 +27,7 @@ python -m PyInstaller `
     --clean `
     --onefile `
     --windowed `
+    --icon "$Root\release-tools\xyran-logo.ico" `
     --name Xyran-Setup-win64 `
     --workpath "$Work\setup" `
     --specpath "$Work" `
@@ -35,6 +37,7 @@ python -m PyInstaller `
     --add-data "$Stage\deployment;deployment" `
     --add-data "$Stage\updater;updater" `
     --add-data "$Stage\compatibility;compatibility" `
+    --add-data "$Stage\installer\assets;installer/assets" `
     --add-data "$Stage\dist;dist" `
     --hidden-import yaml `
     --hidden-import cryptography `

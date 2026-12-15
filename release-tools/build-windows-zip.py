@@ -63,6 +63,9 @@ def _collect_common_entries() -> List[Tuple[str, bytes]]:
         entries.append((f"dist/{jar.name}", jar.read_bytes()))
     for py in sorted((ROOT / "installer").glob("*.py")):
         entries.append((f"installer/{py.name}", py.read_bytes()))
+    for asset in sorted((ROOT / "installer/assets").glob("*")):
+        if asset.is_file():
+            entries.append((f"installer/assets/{asset.name}", asset.read_bytes()))
     for cfile in sorted((ROOT / "compatibility").rglob("*")):
         if cfile.is_file() and "__pycache__" not in cfile.parts:
             rel_c = str(cfile.relative_to(ROOT)).replace("\\", "/")

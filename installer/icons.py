@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import struct
+import sys
 import zlib
 import tkinter as tk
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 from installer.theme import COLORS
@@ -54,7 +56,13 @@ def draw_round_rect(
 
 
 def build_app_icon_png(size: int = 48) -> bytes:
-    """Generate a minimalist #0D6EFD rounded-square 'X' PNG icon without external deps."""
+    """Return official Xyran Neon Cyber X logo PNG (falls back to minimal generated icon)."""
+    for cand in (
+        Path(__file__).resolve().parent / "assets/xyran-logo.png",
+        Path(getattr(sys, "_MEIPASS", "")) / "installer/assets/xyran-logo.png",
+    ):
+        if cand.is_file():
+            return cand.read_bytes()
     width = height = size
     bg_r, bg_g, bg_b = (0x0D, 0x6E, 0xFD)
     radius = size * 0.22

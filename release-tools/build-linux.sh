@@ -20,7 +20,8 @@ done
 WORK="$ROOT/.build/pyinstaller"
 STAGE="$ROOT/.build/pyinstaller-stage"
 rm -rf "$WORK" "$STAGE"
-mkdir -p "$WORK" "$STAGE/dist" "$STAGE/deployment" "$STAGE/updater" "$STAGE/compatibility"
+mkdir -p "$WORK" "$STAGE/dist" "$STAGE/deployment" "$STAGE/updater" "$STAGE/compatibility" "$STAGE/installer/assets"
+cp -r "$ROOT/installer/assets/." "$STAGE/installer/assets/"
 
 cp dist/worker.mjs dist/XyranBridge.jar dist/XyranSharing.jar "$STAGE/dist/"
 cp deployment/controller.py deployment/preset.json deployment/protection.json "$STAGE/deployment/"
@@ -43,6 +44,7 @@ cp -r compatibility/*.py compatibility/versions.json compatibility/dependencies 
   --add-data "$STAGE/deployment:deployment" \
   --add-data "$STAGE/updater:updater" \
   --add-data "$STAGE/compatibility:compatibility" \
+  --add-data "$STAGE/installer/assets:installer/assets" \
   --add-data "$STAGE/dist:dist" \
   --hidden-import yaml \
   --hidden-import cryptography \
