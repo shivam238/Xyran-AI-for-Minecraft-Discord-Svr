@@ -32,7 +32,7 @@
         "status": "experimental",
         "verification_status": "compiled_and_wire_verified",
         "xyran_version": "1.2.0",
-        "sha256": "793d5e8db5a9f01470aadcfa555886824b82ade7edda8b38772a1c75feaa20da"
+        "sha256": "a827ec91717f28b92e8481808711c5712a6eb4c2359bbc53784ee15f4e44ffa1"
       },
       "family": "1.20.x",
       "mc_protocol": 763,
@@ -76,7 +76,7 @@
         "status": "experimental",
         "verification_status": "compiled_and_wire_verified",
         "xyran_version": "1.2.0",
-        "sha256": "0df00ff057327752bcca9d5e06c81dfd9bf21d578e7189bff173008e24dc1289"
+        "sha256": "263857282beea89af2b33a0752654d24269f19690cd1b2a967c5e5ef6b473162"
       },
       "family": "1.21.x",
       "mc_protocol": 767,
@@ -118,7 +118,7 @@
         "status": "experimental",
         "verification_status": "compiled_and_wire_verified",
         "xyran_version": "1.2.0",
-        "sha256": "a114c1b22292cd98723b56c6d54feac181fd5c9940ec4702872ef36f8a5106de"
+        "sha256": "e741e8ae8479f188e5167753b566ad4364ebac1eb1e9a0df7e3311bceca01504"
       },
       "family": "1.21.x",
       "mc_protocol": 774,
@@ -160,7 +160,7 @@
         "status": "experimental",
         "verification_status": "compiled_and_wire_verified",
         "xyran_version": "1.2.0",
-        "sha256": "f86d86c2c2b6248f1e08521d5e407a469e97a18173fbb006800d1405026bb8b5"
+        "sha256": "1746d49383bfdf0eae2edac10aff24de53d6685ca2b511f76d5a384b4c490698"
       },
       "family": "1.21.x",
       "mc_protocol": 769,
@@ -202,7 +202,7 @@
         "status": "experimental",
         "verification_status": "compiled_and_wire_verified",
         "xyran_version": "1.2.0",
-        "sha256": "2283f223bf7241d01f06d9cbe13b2b2d7095951066b805a64551ceb75f539cc9"
+        "sha256": "5137ba1c6482b184ebf606349828f20e4239d0a7353830be06f29464c871ebdb"
       },
       "family": "1.21.x",
       "mc_protocol": 772,
@@ -244,7 +244,7 @@
         "status": "experimental",
         "verification_status": "compiled_and_wire_verified",
         "xyran_version": "1.2.0",
-        "sha256": "7a78cec25730f949adb58a3e9b1e069997eff96e6e1b4a133de6b239df0a2c23"
+        "sha256": "22ccf483d79c2183c91fcfe638572768fec5e338daf057ae07d3107909937a8d"
       },
       "family": "26.x",
       "mc_protocol": 775,
@@ -286,7 +286,7 @@
         "status": "experimental",
         "verification_status": "compiled_and_wire_verified",
         "xyran_version": "1.2.0",
-        "sha256": "ae3c12fd6066e411f189a15cc3e536b61df962932e86b392ddbd6ef1769e7b9c"
+        "sha256": "afb007caeb7d1350ff60c86b8d9ba7f4a0554069671bc7ba6b6c197efa2546eb"
       },
       "family": "26.x",
       "mc_protocol": 776,
@@ -328,7 +328,7 @@
         "status": "supported",
         "verification_status": "compiled_and_wire_verified",
         "xyran_version": "1.2.0",
-        "sha256": "757a5be0db30d2dfb6cb2d87c7835f9324b58c1f4927507bb2bd24aced87004c"
+        "sha256": "7a21c41ca1b1fbe3bc25148ffe65d80cf895a09a6e1564d0817b4ff04f272abb"
       },
       "family": "26.x",
       "mc_protocol": 777,
@@ -389,8 +389,8 @@
       "artifact_filename": "XyranSharing-26.3.jar",
       "installed_filename": "XyranSharing.jar",
       "artifact_location": "dist/XyranSharing-26.3.jar",
-      "size": 68023,
-      "sha256": "757a5be0db30d2dfb6cb2d87c7835f9324b58c1f4927507bb2bd24aced87004c",
+      "size": 50778,
+      "sha256": "7a21c41ca1b1fbe3bc25148ffe65d80cf895a09a6e1564d0817b4ff04f272abb",
       "release_channel": "stable",
       "status": "supported",
       "verification_status": "compiled_and_wire_verified",
@@ -428,8 +428,8 @@
       "artifact_filename": "XyranSharing-26.2.jar",
       "installed_filename": "XyranSharing.jar",
       "artifact_location": "dist/XyranSharing-26.2.jar",
-      "size": 68022,
-      "sha256": "ae3c12fd6066e411f189a15cc3e536b61df962932e86b392ddbd6ef1769e7b9c",
+      "size": 50777,
+      "sha256": "afb007caeb7d1350ff60c86b8d9ba7f4a0554069671bc7ba6b6c197efa2546eb",
       "release_channel": "stable",
       "status": "experimental",
       "verification_status": "compiled_and_wire_verified",
@@ -467,8 +467,8 @@
       "artifact_filename": "XyranSharing-26.1.2.jar",
       "installed_filename": "XyranSharing.jar",
       "artifact_location": "dist/XyranSharing-26.1.2.jar",
-      "size": 67943,
-      "sha256": "7a78cec25730f949adb58a3e9b1e069997eff96e6e1b4a133de6b239df0a2c23",
+      "size": 50698,
+      "sha256": "22ccf483d79c2183c91fcfe638572768fec5e338daf057ae07d3107909937a8d",
       "release_channel": "stable",
       "status": "experimental",
       "verification_status": "compiled_and_wire_verified",
@@ -506,8 +506,8 @@
       "artifact_filename": "XyranSharing-1.21.11.jar",
       "installed_filename": "XyranSharing.jar",
       "artifact_location": "dist/XyranSharing-1.21.11.jar",
-      "size": 68841,
-      "sha256": "a114c1b22292cd98723b56c6d54feac181fd5c9940ec4702872ef36f8a5106de",
+      "size": 51596,
+      "sha256": "e741e8ae8479f188e5167753b566ad4364ebac1eb1e9a0df7e3311bceca01504",
       "release_channel": "stable",
       "status": "experimental",
       "verification_status": "compiled_and_wire_verified",
@@ -545,8 +545,8 @@
       "artifact_filename": "XyranSharing-1.21.8.jar",
       "installed_filename": "XyranSharing.jar",
       "artifact_location": "dist/XyranSharing-1.21.8.jar",
-      "size": 68791,
-      "sha256": "2283f223bf7241d01f06d9cbe13b2b2d7095951066b805a64551ceb75f539cc9",
+      "size": 51546,
+      "sha256": "5137ba1c6482b184ebf606349828f20e4239d0a7353830be06f29464c871ebdb",
       "release_channel": "stable",
       "status": "experimental",
       "verification_status": "compiled_and_wire_verified",
@@ -584,8 +584,8 @@
       "artifact_filename": "XyranSharing-1.21.4.jar",
       "installed_filename": "XyranSharing.jar",
       "artifact_location": "dist/XyranSharing-1.21.4.jar",
-      "size": 68701,
-      "sha256": "f86d86c2c2b6248f1e08521d5e407a469e97a18173fbb006800d1405026bb8b5",
+      "size": 51456,
+      "sha256": "1746d49383bfdf0eae2edac10aff24de53d6685ca2b511f76d5a384b4c490698",
       "release_channel": "stable",
       "status": "experimental",
       "verification_status": "compiled_and_wire_verified",
@@ -623,8 +623,8 @@
       "artifact_filename": "XyranSharing-1.21.1.jar",
       "installed_filename": "XyranSharing.jar",
       "artifact_location": "dist/XyranSharing-1.21.1.jar",
-      "size": 68691,
-      "sha256": "0df00ff057327752bcca9d5e06c81dfd9bf21d578e7189bff173008e24dc1289",
+      "size": 51446,
+      "sha256": "263857282beea89af2b33a0752654d24269f19690cd1b2a967c5e5ef6b473162",
       "release_channel": "stable",
       "status": "experimental",
       "verification_status": "compiled_and_wire_verified",
@@ -662,8 +662,8 @@
       "artifact_filename": "XyranSharing-1.20.1.jar",
       "installed_filename": "XyranSharing.jar",
       "artifact_location": "dist/XyranSharing-1.20.1.jar",
-      "size": 64271,
-      "sha256": "793d5e8db5a9f01470aadcfa555886824b82ade7edda8b38772a1c75feaa20da",
+      "size": 47026,
+      "sha256": "a827ec91717f28b92e8481808711c5712a6eb4c2359bbc53784ee15f4e44ffa1",
       "release_channel": "stable",
       "status": "experimental",
       "verification_status": "compiled_and_wire_verified",

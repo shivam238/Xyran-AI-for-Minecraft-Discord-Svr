@@ -56,7 +56,7 @@ def draw_round_rect(
 
 
 def build_app_icon_png(size: int = 48) -> bytes:
-    """Return official Xyran Neon Cyber X logo PNG (falls back to minimal generated icon)."""
+    """Return official Xyran AI mascot PNG (falls back to minimal generated icon)."""
     for cand in (
         Path(__file__).resolve().parent / "assets/xyran-logo.png",
         Path(getattr(sys, "_MEIPASS", "")) / "installer/assets/xyran-logo.png",

@@ -85,7 +85,7 @@ export function Header() {
       </a>
       <div className="nav-wrap">
         <Link to="/" className="brand" aria-label="Xyran AI home" onClick={close}>
-          <img src="/xyran-logo.png" alt="Xyran AI" className="brand-logo" width={36} height={36} />
+          <Mascot />
           <span>
             Xyran<span className="brand-ai"> AI</span>
           </span>
@@ -142,7 +142,7 @@ export function Footer() {
         <div className="footer-top">
           <div className="footer-brand">
             <Link to="/" className="brand">
-              <img src="/xyran-logo.png" alt="Xyran AI" className="brand-logo" width={36} height={36} />
+              <Mascot />
               <span>
                 Xyran<span className="brand-ai"> AI</span>
               </span>
