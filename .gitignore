@@ -12,3 +12,4 @@ __pycache__/
 .env*
 .dev.vars*
 tests/mcserver-for-testing/
+build/
