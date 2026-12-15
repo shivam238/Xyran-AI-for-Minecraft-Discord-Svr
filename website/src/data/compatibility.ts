@@ -40,7 +40,7 @@ export interface CompatibilityPair {
 export const CATALOG_META = {
   "schemaVersion": 1,
   "edition": "community",
-  "xyranAppVersion": "0.2.0",
+  "xyranAppVersion": "0.2.1",
   "xyranProtocol": 1,
   "bridgeVersion": "2.3.0",
   "sharingVersion": "1.2.0",

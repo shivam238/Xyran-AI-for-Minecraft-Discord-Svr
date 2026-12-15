@@ -1,8 +1,8 @@
 {
-  "release_version": "0.2.0",
-  "tag": "v0.2.0",
+  "release_version": "0.2.1",
+  "tag": "v0.2.1",
   "published": true,
-  "published_at_utc": "2026-12-15T18:12:32Z",
+  "published_at_utc": "2026-12-15T20:06:26Z",
   "supported_mc_versions": [
     "26.3",
     "26.2",
@@ -13,5 +13,5 @@
     "1.21.1",
     "1.20.1"
   ],
-  "github_release_url": "https://github.com/shivam238/Xyran-AI-for-Minecraft-Discord-Svr/releases/tag/v0.2.0"
+  "github_release_url": "https://github.com/shivam238/Xyran-AI-for-Minecraft-Discord-Svr/releases/tag/v0.2.1"
 }

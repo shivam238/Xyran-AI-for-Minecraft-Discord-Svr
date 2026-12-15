@@ -22,9 +22,9 @@
     "XyranSharing-26.2.jar": "4343fdf01883ef09a8ddc0216c4e49e0bdf8333a8a65494b4a7863e6c3ee6318",
     "XyranSharing-26.3.jar": "2f061859707ef28fcfa22c5b8f4e54aa51d5c9a63289f0f890aed79a3784c803",
     "XyranSharing.jar": "2f061859707ef28fcfa22c5b8f4e54aa51d5c9a63289f0f890aed79a3784c803",
-    "worker.mjs": "6b1ed705c25d4f7a7d4115a0d96c6589e5c5d6ace26901cfadfaf5aaaf683c24"
+    "worker.mjs": "b938dce1aec884a22ada59a9f0eb43ea4e73185c12d571aef9278da60aaf9997"
   },
-  "notes": "Xyran AI Community Edition v0.2.0",
+  "notes": "Xyran AI Community Edition v0.2.1",
   "protocol": 1,
-  "version": "0.2.0"
+  "version": "0.2.1"
 }
